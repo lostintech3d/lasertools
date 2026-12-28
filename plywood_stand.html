@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlyGen CAD — Laser-Cut Plywood Stand Generator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js for interactive 3D assembly preview -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cad: {
+                            bg: '#0b0f17',
+                            panel: '#111827',
+                            border: '#1f2937',
+                            accent: '#f97316',
+                            cyan: '#06b6d4',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 4px;
+            background: #1f2937;
+            border-radius: 2px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #f97316;
+            cursor: pointer;
+            border: 2px solid #0b0f17;
+            box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.4);
+            transition: transform 0.1s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #f97316;
+            cursor: pointer;
+            border: 2px solid #0b0f17;
+        }
+        .cad-grid {
+            background-color: #0b0f17;
+            background-image:
+                linear-gradient(to right, rgba(31, 41, 55, 0.4) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(31, 41, 55, 0.4) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0f17;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #374151;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4b5563;
+        }
+    </style>
+</head>
+<body class="bg-cad-bg text-slate-200 font-sans h-screen flex flex-col overflow-hidden selection:bg-orange-500/30">
+
+    <!-- Top Header Bar -->
+    <header class="h-14 border-b border-slate-800 bg-slate-900/95 backdrop-blur px-4 flex items-center justify-between shrink-0 z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 20h16M4 20l4-12 8 4 4-6M8 8v12m8-8v8" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-sm font-bold tracking-wide text-white flex items-center gap-2">
+                    PLYGEN <span class="text-orange-400 font-mono text-xs px-1.5 py-0.5 rounded bg-orange-500/10 border border-orange-500/20">CAD v2.0</span>
+                </h1>
+                <p class="text-[11px] text-slate-400 leading-none">Parametric Laser-Cut Plywood Stand • A4 3mm</p>
+            </div>
+        </div>
+
+        <!-- View Switcher -->
+        <div class="hidden md:flex items-center gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800">
+            <button id="tab-split" onclick="setViewMode('split')" class="px-3 py-1 text-xs font-medium rounded-md transition bg-slate-800 text-white shadow">Split View</button>
+            <button id="tab-3d" onclick="setViewMode('3d')" class="px-3 py-1 text-xs font-medium rounded-md transition text-slate-400 hover:text-white">3D Preview</button>
+            <button id="tab-2d" onclick="setViewMode('2d')" class="px-3 py-1 text-xs font-medium rounded-md transition text-slate-400 hover:text-white">2D A4 Layout</button>
+        </div>
+
+        <!-- Export Actions -->
+        <div class="flex items-center gap-2">
+            <button onclick="downloadDXF()" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-cyan-400 transition flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                <span class="hidden sm:inline">Export</span> DXF
+            </button>
+            <button onclick="downloadSVG()" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-orange-500 hover:bg-orange-400 text-slate-950 transition shadow-lg shadow-orange-500/20 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                Export SVG <span class="hidden sm:inline">(1:1 mm)</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+        <!-- Left Parametric Control Sidebar -->
+        <aside class="w-full lg:w-80 bg-slate-900 border-b lg:border-b-0 lg:border-r border-slate-800 overflow-y-auto shrink-0 p-4 space-y-4 max-h-[42vh] lg:max-h-full">
+
+            <!-- Fit Status Indicator -->
+            <div id="fit-badge" class="rounded-lg p-2.5 border text-xs flex items-start gap-2.5 transition-colors bg-emerald-500/10 border-emerald-500/30 text-emerald-300">
+                <svg id="fit-icon" class="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <div>
+                    <div id="fit-title" class="font-semibold">Fits A4 Sheet (297×210mm)</div>
+                    <div id="fit-desc" class="text-[11px] opacity-80 mt-0.5 font-mono">All parts inside 5mm margin.</div>
+                </div>
+            </div>
+
+            <!-- Device Presets -->
+            <div>
+                <h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Device Presets</h2>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button onclick="applyPreset('phone')" id="preset-phone" class="preset-btn px-2.5 py-2 rounded-lg border text-left transition border-slate-700 bg-slate-800/70 hover:border-orange-500/50">
+                        <div class="text-xs font-semibold text-white">Phone</div>
+                        <div class="text-[10px] text-slate-400 font-mono">76mm • 65°</div>
+                    </button>
+                    <button onclick="applyPreset('tablet')" id="preset-tablet" class="preset-btn px-2.5 py-2 rounded-lg border text-left transition border-slate-700 bg-slate-800/70 hover:border-orange-500/50">
+                        <div class="text-xs font-semibold text-white">Tablet</div>
+                        <div class="text-[10px] text-slate-400 font-mono">140mm • 60°</div>
+                    </button>
+                    <button onclick="applyPreset('laptop')" id="preset-laptop" class="preset-btn px-2.5 py-2 rounded-lg border text-left transition border-slate-700 bg-slate-800/70 hover:border-orange-500/50">
+                        <div class="text-xs font-semibold text-white">Laptop</div>
+                        <div class="text-[10px] text-slate-400 font-mono">210mm • 25°</div>
+                    </button>
+                    <button onclick="applyPreset('roland')" id="preset-roland" class="preset-btn px-2.5 py-2 rounded-lg border text-left transition border-orange-500 bg-orange-500/15">
+                        <div class="text-xs font-semibold text-orange-300">Roland S-1</div>
+                        <div class="text-[10px] text-orange-200/70 font-mono">188mm • 30°</div>
+                    </button>
+                </div>
+            </div>
+
+            <hr class="border-slate-800">
+
+            <!-- Stand Geometry & Tilt Angle -->
+            <div class="space-y-3">
+                <h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Stand Geometry &amp; Tilt</h2>
+                <div>
+                    <div class="flex justify-between text-[11px] mb-1">
+                        <label class="text-slate-300">Tilt Angle</label>
+                        <span class="font-mono text-orange-400"><span id="val-angle">30</span>°</span>
+                    </div>
+                    <input type="range" id="in-angle" min="15" max="75" step="1" value="30">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <label class="text-slate-300">Width</label>
+                            <span class="font-mono text-cyan-400"><span id="val-width">188</span>mm</span>
+                        </div>
+                        <input type="range" id="in-width" min="60" max="240" step="2" value="188">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <label class="text-slate-300">Cradle Gap</label>
+                            <span class="font-mono text-cyan-400"><span id="val-lipDepth">22</span>mm</span>
+                        </div>
+                        <input type="range" id="in-lipDepth" min="10" max="45" step="1" value="22">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <label class="text-slate-300">Frame Width</label>
+                            <span class="font-mono text-cyan-400"><span id="val-frameWidth">18</span>mm</span>
+                        </div>
+                        <input type="range" id="in-frameWidth" min="12" max="36" step="1" value="18">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <label class="text-slate-300">Corner Fillet</label>
+                            <span class="font-mono text-cyan-400"><span id="val-cornerRadius">6</span>mm</span>
+                        </div>
+                        <input type="range" id="in-cornerRadius" min="2" max="12" step="1" value="6">
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-[11px] mb-1">
+                        <label class="text-slate-300">Side Overhang (Cheek Inset)</label>
+                        <span class="font-mono text-cyan-400"><span id="val-cheekInset">12</span>mm</span>
+                    </div>
+                    <input type="range" id="in-cheekInset" min="4" max="30" step="1" value="12">
+                </div>
+            </div>
+
+            <hr class="border-slate-800">
+
+            <!-- Center Cutout / Synth Cradle -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Center Shelf / Cutout</h2>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="in-cutoutEnabled" class="sr-only peer" checked>
+                        <div class="w-9 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-orange-500"></div>
+                    </label>
+                </div>
+
+                <div id="cutout-controls" class="space-y-2.5 bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <label class="text-slate-300">Bezel Width</label>
+                            <span class="font-mono text-orange-400"><span id="val-bezelWidth">18</span> mm</span>
+                        </div>
+                        <input type="range" id="in-bezelWidth" min="6" max="40" step="1" value="18">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <label class="text-slate-300">Cutout Width</label>
+                            <span class="font-mono text-cyan-400"><span id="val-cutoutW">124</span> mm</span>
+                        </div>
+                        <input type="range" id="in-cutoutW" min="20" max="200" step="1" value="124">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <label class="text-slate-300">Cutout Height</label>
+                            <span class="font-mono text-cyan-400"><span id="val-cutoutH">56</span> mm</span>
+                        </div>
+                        <input type="range" id="in-cutoutH" min="15" max="120" step="1" value="56">
+                    </div>
+                    <p class="text-[10px] text-slate-400 leading-snug">Adjust bezel width to save wood, or fine-tune the cutout opening directly.</p>
+                </div>
+            </div>
+
+            <hr class="border-slate-800">
+
+            <!-- 3D Exploded View & Sheet Options -->
+            <div class="space-y-3 pb-3">
+                <h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Assembly Inspection</h2>
+                <div>
+                    <div class="flex justify-between text-xs mb-1">
+                        <label class="text-slate-300">Exploded View (3D)</label>
+                        <span class="font-mono text-orange-400"><span id="val-explode">0</span>%</span>
+                    </div>
+                    <input type="range" id="in-explode" min="0" max="100" step="1" value="0">
+                </div>
+                <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+                    <span>Show A4 Boundary (297×210mm)</span>
+                    <input type="checkbox" id="in-showSheet" checked class="accent-orange-500 rounded">
+                </label>
+                <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+                    <span>Show Engrave Labels (Blue)</span>
+                    <input type="checkbox" id="in-showLabels" checked class="accent-cyan-500 rounded">
+                </label>
+            </div>
+        </aside>
+
+        <!-- Right Main Viewport (Split: 3D top/left, 2D bottom/right) -->
+        <main id="viewport-container" class="flex-1 flex flex-col xl:flex-row overflow-hidden cad-grid relative">
+
+            <!-- Interactive 3D Preview Panel (Primary / Left / Top) -->
+            <section id="panel-3d" class="flex-1 flex flex-col min-h-0 border-b xl:border-b-0 xl:border-r border-slate-800 relative overflow-hidden">
+                <div class="h-9 px-3 bg-slate-900/80 backdrop-blur border-b border-slate-800 flex items-center justify-between shrink-0">
+                    <div class="flex items-center gap-2 text-xs font-medium text-slate-200">
+                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                        3D Assembly Preview (+Z Front)
+                    </div>
+                    <div class="flex items-center gap-3 text-[10px] font-mono text-slate-400">
+                        <span>Drag: Orbit • Scroll: Zoom</span>
+                        <button onclick="resetCamera()" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Reset View</button>
+                    </div>
+                </div>
+                <div id="three-container" class="flex-1 w-full h-full relative cursor-grab active:cursor-grabbing overflow-hidden">
+                    <!-- Three.js Canvas mounts here -->
+                </div>
+                <!-- Subtle axis legend -->
+                <div class="absolute bottom-2.5 left-3 pointer-events-none flex items-center gap-2.5 text-[10px] font-mono bg-slate-950/75 px-2 py-1 rounded border border-slate-800">
+                    <span class="text-red-400">X: Width</span>
+                    <span class="text-emerald-400">Y: Up</span>
+                    <span class="text-sky-400">Z: +Front</span>
+                </div>
+            </section>
+
+            <!-- 2D Laser Cut Layout Panel (Right / Bottom) -->
+            <section id="panel-2d" class="flex-1 flex flex-col min-h-0 relative overflow-hidden">
+                <div class="h-9 px-3 bg-slate-900/80 backdrop-blur border-b border-slate-800 flex items-center justify-between shrink-0">
+                    <div class="flex items-center gap-2 text-xs font-medium text-slate-200">
+                        <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                        <span id="sheet-header-label">2D Laser Sheet — A4 (297 × 210 mm)</span>
+                    </div>
+                    <div class="flex items-center gap-3 text-[10px] font-mono text-slate-400">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-red-500 inline-block"></span> Cut</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-0.5 bg-cyan-400 inline-block"></span> Engrave</span>
+                    </div>
+                </div>
+                <div class="flex-1 p-4 flex items-center justify-center overflow-auto">
+                    <div id="svg-sheet-container" class="w-full h-full flex flex-col items-center justify-center gap-4">
+                        <svg id="laser-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 297 210" class="w-full h-auto max-h-full shadow-2xl rounded bg-white border border-slate-700" style="aspect-ratio: 297 / 210;">
+                            <!-- Dynamically generated SVG content -->
+                        </svg>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-medium text-white shadow-xl transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span id="toast-msg">Exported successfully!</span>
+    </div>
+
+    <script>
+        // --- Presets ---
+        const PRESETS = {
+            phone: {
+                width: 76,
+                backrest: 105,
+                baseDepth: 90,
+                lipDepth: 16,
+                lipHeight: 16,
+                angle: 65,
+                frameWidth: 14,
+                cornerRadius: 5,
+                thickness: 3.0,
+                kerf: 0.15,
+                cutoutEnabled: false,
+                cutoutW: 36,
+                cutoutH: 30
+            },
+            tablet: {
+                width: 140,
+                backrest: 135,
+                baseDepth: 120,
+                lipDepth: 18,
+                lipHeight: 18,
+                angle: 60,
+                frameWidth: 16,
+                cornerRadius: 6,
+                thickness: 3.0,
+                kerf: 0.15,
+                cutoutEnabled: false,
+                cutoutW: 80,
+                cutoutH: 50
+            },
+            laptop: {
+                width: 210,
+                backrest: 135,
+                baseDepth: 165,
+                lipDepth: 20,
+                lipHeight: 15,
+                angle: 25,
+                frameWidth: 20,
+                cornerRadius: 7,
+                thickness: 3.0,
+                kerf: 0.15,
+                cutoutEnabled: true,
+                cutoutW: 140,
+                cutoutH: 60
+            },
+            roland: {
+                width: 188,
+                backrest: 106,
+                baseDepth: 135,
+                lipDepth: 22,
+                lipHeight: 18,
+                angle: 30,
+                frameWidth: 18,
+                cornerRadius: 6,
+                thickness: 3.0,
+                kerf: 0.15,
+                cutoutEnabled: true,
+                cutoutW: 124,
+                cutoutH: 56
+            }
+        };
+
+        // --- Application State ---
+        let state = {
+            ...PRESETS.roland,
+            cheekInset: 12,
+            bezelWidth: 18,
+            explode: 0,
+            showSheet: true,
+            showLabels: true,
+            activePreset: 'roland',
+            viewMode: 'split'
+        };
+
+        const SHEET_W = 297;
+        const SHEET_H = 210;
+        const SAFE_MARGIN = 5;
+
+        let currentParts = [];
+        let sheetOverflow = false;
+        let sheetCount = 1;
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            if (!toast || !toastMsg) return;
+            toastMsg.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2600);
+        }
+
+        // --- Render 2D SVG Layout (1 or 2 A4 Sheets) ---
+        function renderSVG() {
+            const svg = document.getElementById('laser-svg');
+            const { parts, overflow, sheetCount: numSheets } = computeStandGeometry();
+
+            const sheetGap = 12;
+            const totalH = numSheets === 2 ? SHEET_H * 2 + sheetGap : SHEET_H;
+            svg.setAttribute('viewBox', `0 0 ${SHEET_W} ${totalH}`);
+            svg.style.aspectRatio = `${SHEET_W} / ${totalH}`;
+
+            const headerLabel = document.getElementById('sheet-header-label');
+            if (headerLabel) {
+                headerLabel.textContent = numSheets === 2
+                    ? '2D Laser Layout — 2 × A4 Sheets (297 × 210 mm)'
+                    : '2D Laser Sheet — A4 (297 × 210 mm)';
+            }
+
+            let inner = '';
+
+            for (let s = 0; s < numSheets; s++) {
+                const offsetY = s * (SHEET_H + sheetGap);
+                const sheetParts = parts.filter(p => p.sheet === s);
+
+                inner += `<g transform="translate(0, ${offsetY})">`;
+
+                if (state.showSheet) {
+                    inner += `<rect x="0" y="0" width="${SHEET_W}" height="${SHEET_H}" fill="#ffffff" />`;
+                    inner += `<rect x="${SAFE_MARGIN}" y="${SAFE_MARGIN}" width="${SHEET_W - SAFE_MARGIN * 2}" height="${SHEET_H - SAFE_MARGIN * 2}" fill="none" stroke="${overflow && s === 1 ? '#ef4444' : '#cbd5e1'}" stroke-width="0.35" stroke-dasharray="2,2" />`;
+                    inner += `<text x="${SAFE_MARGIN + 2}" y="${SHEET_H - 1.6}" font-family="JetBrains Mono, monospace" font-size="3" fill="#64748b">SHEET ${s + 1}/${numSheets} • A4: 297×210mm | FRAME: ${state.frameWidth}mm | FILLET: ${state.cornerRadius}mm | SLOT: ${(state.thickness - state.kerf).toFixed(2)}mm | ${state.angle}°</text>`;
+                }
+
+                // Cut layer (red hairline)
+                inner += `<g id="layer-cut-sheet-${s + 1}" fill="none" stroke="#ff0000" stroke-width="0.25" stroke-linejoin="round">`;
+                sheetParts.forEach(part => {
+                    if (part.type === 'poly') {
+                        const pts = part.points.map(([px, py]) => {
+                            const sx = (part.x + px).toFixed(2);
+                            const sy = (part.y + (part.h - py)).toFixed(2);
+                            return `${sx},${sy}`;
+                        }).join(' ');
+                        inner += `<polygon points="${pts}" />`;
+                        if (part.holes && part.holes.length > 0) {
+                            part.holes.forEach(hole => {
+                                const hPts = hole.map(([px, py]) => {
+                                    const sx = (part.x + px).toFixed(2);
+                                    const sy = (part.y + (part.h - py)).toFixed(2);
+                                    return `${sx},${sy}`;
+                                }).join(' ');
+                                inner += `<polygon points="${hPts}" />`;
+                            });
+                        }
+                    } else if (part.type === 'plate') {
+                        const pr = part.radius || 2;
+                        inner += `<rect x="${part.x.toFixed(2)}" y="${part.y.toFixed(2)}" width="${part.w.toFixed(2)}" height="${part.h.toFixed(2)}" rx="${pr.toFixed(2)}" ry="${pr.toFixed(2)}" />`;
+                        if (part.cutout) {
+                            const cx = part.x + part.cutout.x;
+                            const cy = part.y + part.cutout.y;
+                            const cr = part.cutout.radius || 2;
+                            inner += `<rect x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" width="${part.cutout.w.toFixed(2)}" height="${part.cutout.h.toFixed(2)}" rx="${cr.toFixed(2)}" ry="${cr.toFixed(2)}" />`;
+                        }
+                    }
+                });
+                inner += `</g>`;
+
+                // Engrave layer (blue labels)
+                if (state.showLabels) {
+                    inner += `<g id="layer-engrave-sheet-${s + 1}" fill="#0284c7" font-family="JetBrains Mono, monospace" font-size="3" font-weight="600" text-anchor="middle">`;
+                    sheetParts.forEach(part => {
+                        const lx = (part.x + part.w / 2).toFixed(2);
+                        const ly = (part.y + part.h / 2 + 1).toFixed(2);
+                        if (part.type === 'plate' && part.cutout) {
+                            inner += `<text x="${lx}" y="${(part.y + 6.5).toFixed(2)}">${part.label}</text>`;
+                            inner += `<text x="${lx}" y="${ly}" font-size="2.6" fill="#0ea5e9">CUTOUT ${part.cutout.w.toFixed(0)}×${part.cutout.h.toFixed(0)}mm</text>`;
+                        } else {
+                            inner += `<text x="${lx}" y="${ly}">${part.label}</text>`;
+                        }
+                    });
+                    inner += `</g>`;
+                }
+
+                inner += `</g>`;
+            }
+
+            svg.innerHTML = inner;
+
+            // Update Fit Status Badge
+            const badge = document.getElementById('fit-badge');
+            const title = document.getElementById('fit-title');
+            const desc = document.getElementById('fit-desc');
+            const icon = document.getElementById('fit-icon');
+
+            if (overflow) {
+                badge.className = 'rounded-lg p-2.5 border text-xs flex items-start gap-2.5 transition-colors bg-red-500/10 border-red-500/40 text-red-300';
+                icon.className = 'w-4 h-4 shrink-0 mt-0.5 text-red-400';
+                icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>`;
+                title.textContent = 'Exceeds 2 × A4 Sheets!';
+                desc.textContent = 'Reduce width, backrest height, or disable center cutout plate.';
+            } else if (numSheets === 2) {
+                badge.className = 'rounded-lg p-2.5 border text-xs flex items-start gap-2.5 transition-colors bg-amber-500/10 border-amber-500/30 text-amber-200';
+                icon.className = 'w-4 h-4 shrink-0 mt-0.5 text-amber-400';
+                icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>`;
+                title.textContent = 'Spread Across 2 × A4 Sheets';
+                desc.textContent = `${parts.length} parts auto-nested cleanly across Sheet 1 & Sheet 2.`;
+            } else {
+                badge.className = 'rounded-lg p-2.5 border text-xs flex items-start gap-2.5 transition-colors bg-emerald-500/10 border-emerald-500/30 text-emerald-300';
+                icon.className = 'w-4 h-4 shrink-0 mt-0.5 text-emerald-400';
+                icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>`;
+                title.textContent = 'Fits 1 × A4 Sheet (297×210mm)';
+                desc.textContent = `${parts.length} parts nested cleanly inside 5mm margin.`;
+            }
+        }
+
+        // --- Export 1:1 mm SVG (automatically exports 2 files if spread across 2 sheets) ---
+        function downloadSVG() {
+            const { parts, sheetCount: numSheets } = computeStandGeometry();
+
+            for (let s = 0; s < numSheets; s++) {
+                const sheetParts = parts.filter(p => p.sheet === s);
+                let content = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n`;
+                content += `<svg xmlns="http://www.w3.org/2000/svg" width="${SHEET_W}mm" height="${SHEET_H}mm" viewBox="0 0 ${SHEET_W} ${SHEET_H}">\n`;
+                content += `  <!-- PlyGen CAD v2.0 | Sheet ${s + 1}/${numSheets} | Material: ${state.thickness}mm | Kerf: ${state.kerf}mm | Angle: ${state.angle}deg -->\n`;
+                content += `  <g id="CUT_LAYER" fill="none" stroke="#ff0000" stroke-width="0.1">\n`;
+                sheetParts.forEach(part => {
+                    if (part.type === 'poly') {
+                        const pts = part.points.map(([px, py]) => `${(part.x + px).toFixed(3)},${(part.y + (part.h - py)).toFixed(3)}`).join(' ');
+                        content += `    <polygon id="${part.id}" points="${pts}" />\n`;
+                        if (part.holes && part.holes.length > 0) {
+                            part.holes.forEach((hole, hi) => {
+                                const hPts = hole.map(([px, py]) => `${(part.x + px).toFixed(3)},${(part.y + (part.h - py)).toFixed(3)}`).join(' ');
+                                content += `    <polygon id="${part.id}-hole-${hi}" points="${hPts}" />\n`;
+                            });
+                        }
+                    } else if (part.type === 'plate') {
+                        const pr = (part.radius || 2).toFixed(3);
+                        content += `    <rect id="${part.id}" x="${part.x.toFixed(3)}" y="${part.y.toFixed(3)}" width="${part.w.toFixed(3)}" height="${part.h.toFixed(3)}" rx="${pr}" ry="${pr}" />\n`;
+                        if (part.cutout) {
+                            const cr = (part.cutout.radius || 2).toFixed(3);
+                            content += `    <rect id="${part.id}-cutout" x="${(part.x + part.cutout.x).toFixed(3)}" y="${(part.y + part.cutout.y).toFixed(3)}" width="${part.cutout.w.toFixed(3)}" height="${part.cutout.h.toFixed(3)}" rx="${cr}" ry="${cr}" />\n`;
+                        }
+                    }
+                });
+                content += `  </g>\n`;
+                if (state.showLabels) {
+                    content += `  <g id="ENGRAVE_LAYER" fill="#0000ff" font-family="Arial, sans-serif" font-size="3" text-anchor="middle">\n`;
+                    sheetParts.forEach(part => {
+                        content += `    <text x="${(part.x + part.w / 2).toFixed(3)}" y="${(part.y + part.h / 2).toFixed(3)}">${part.label}</text>\n`;
+                    });
+                    content += `  </g>\n`;
+                }
+                content += `</svg>`;
+
+                const blob = new Blob([content], { type: 'image/svg+xml;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                const suffix = numSheets > 1 ? `-sheet${s + 1}of${numSheets}` : '';
+                a.download = `plywood-stand-${state.activePreset}-${state.width}mm-${state.angle}deg${suffix}.svg`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+            showToast(numSheets > 1 ? 'Exported 2 × A4 SVG sheets!' : 'Exported 1:1 mm SVG ready for LightBurn!');
+        }
+
+        // --- Export DXF (R12 compatible LINE entities, separate file per sheet if needed) ---
+        function downloadDXF() {
+            const { parts, sheetCount: numSheets } = computeStandGeometry();
+
+            for (let s = 0; s < numSheets; s++) {
+                const sheetParts = parts.filter(p => p.sheet === s);
+                let dxf = `0\nSECTION\n2\nENTITIES\n`;
+                const addLine = (x1, y1, x2, y2) => {
+                    dxf += `0\nLINE\n8\nCUT\n10\n${x1.toFixed(3)}\n20\n${(SHEET_H - y1).toFixed(3)}\n11\n${x2.toFixed(3)}\n21\n${(SHEET_H - y2).toFixed(3)}\n`;
+                };
+                const addRect = (x, y, w, h) => {
+                    addLine(x, y, x + w, y);
+                    addLine(x + w, y, x + w, y + h);
+                    addLine(x + w, y + h, x, y + h);
+                    addLine(x, y + h, x, y);
+                };
+                sheetParts.forEach(part => {
+                    if (part.type === 'poly') {
+                        const pts = part.points.map(([px, py]) => [part.x + px, part.y + (part.h - py)]);
+                        for (let i = 0; i < pts.length; i++) {
+                            const a = pts[i], b = pts[(i + 1) % pts.length];
+                            addLine(a[0], a[1], b[0], b[1]);
+                        }
+                        if (part.holes && part.holes.length > 0) {
+                            part.holes.forEach(hole => {
+                                const hPts = hole.map(([px, py]) => [part.x + px, part.y + (part.h - py)]);
+                                for (let i = 0; i < hPts.length; i++) {
+                                    const a = hPts[i], b = hPts[(i + 1) % hPts.length];
+                                    addLine(a[0], a[1], b[0], b[1]);
+                                }
+                            });
+                        }
+                    } else if (part.type === 'plate') {
+                        addRect(part.x, part.y, part.w, part.h);
+                        if (part.cutout) {
+                            addRect(part.x + part.cutout.x, part.y + part.cutout.y, part.cutout.w, part.cutout.h);
+                        }
+                    }
+                });
+                dxf += `0\nENDSEC\n0\nEOF\n`;
+
+                const blob = new Blob([dxf], { type: 'application/dxf' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                const suffix = numSheets > 1 ? `-sheet${s + 1}of${numSheets}` : '';
+                a.download = `plywood-stand-${state.activePreset}-${state.width}mm-${state.angle}deg${suffix}.dxf`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+            showToast(numSheets > 1 ? 'Exported 2 × A4 DXF sheets!' : 'Exported DXF file!');
+        }
+
+        /**
+         * Rounds selected vertices of a closed polygon by sampling smooth circular/quadratic arcs.
+         * radii[i] = 0 keeps vertex i sharp (essential for laser-cut half-lap notches).
+         */
+        function filletPolygon(points, radii, segments = 6) {
+            const out = [];
+            const n = points.length;
+            for (let i = 0; i < n; i++) {
+                const prev = points[(i - 1 + n) % n];
+                const curr = points[i];
+                const next = points[(i + 1) % n];
+                const r = Array.isArray(radii) ? (radii[i] || 0) : radii;
+
+                if (r <= 0.05) {
+                    out.push([curr[0], curr[1]]);
+                    continue;
+                }
+
+                const v1x = prev[0] - curr[0];
+                const v1y = prev[1] - curr[1];
+                const v2x = next[0] - curr[0];
+                const v2y = next[1] - curr[1];
+                const len1 = Math.hypot(v1x, v1y);
+                const len2 = Math.hypot(v2x, v2y);
+
+                if (len1 < 0.01 || len2 < 0.01) {
+                    out.push([curr[0], curr[1]]);
+                    continue;
+                }
+
+                const u1x = v1x / len1, u1y = v1y / len1;
+                const u2x = v2x / len2, u2y = v2y / len2;
+
+                // Clamp distance along adjacent edges to prevent self-intersection
+                const dist = Math.min(r, len1 * 0.42, len2 * 0.42);
+                const p1x = curr[0] + u1x * dist;
+                const p1y = curr[1] + u1y * dist;
+                const p2x = curr[0] + u2x * dist;
+                const p2y = curr[1] + u2y * dist;
+
+                for (let s = 0; s <= segments; s++) {
+                    const t = s / segments;
+                    const mt = 1 - t;
+                    // Smooth quadratic Bezier corner fillet
+                    const x = mt * mt * p1x + 2 * mt * t * curr[0] + t * t * p2x;
+                    const y = mt * mt * p1y + 2 * mt * t * curr[1] + t * t * p2y;
+                    out.push([x, y]);
+                }
+            }
+            return out;
+        }
+
+        /**
+         * Unified Parametric Geometry Engine
+         * Side Cheek Local Coordinate System (Y = 0 ground, +Z = Front in 3D).
+         * In 2D shape coordinates:
+         *   u = z (horizontal, front = +zFront, rear = -zRear)
+         *   v = y (vertical, bottom = 0, up = +)
+         *
+         * Includes sleeker narrow frame profile (frameWidth), filleted corners (cornerRadius),
+         * and a minimalist interior weight-saving cutout window inside each side cheek.
+         */
+        function computeStandGeometry() {
+            const W = state.width;          // Total outer width along X
+            const L = state.backrest;       // Length of inclined backrest
+            const B = state.baseDepth;      // Base length along Z
+            const lipD = state.lipDepth;    // Forward projecting hook depth
+            const lipH = state.lipHeight;   // Front lip retention height
+            const FW = state.frameWidth;    // Sleek rail thickness
+            const CR = state.cornerRadius;  // Corner fillet radius
+            const rad = (state.angle * Math.PI) / 180; // Tilt from horizontal
+            const T = state.thickness;
+            const kerf = state.kerf;
+            const slotW = Math.max(0.6, T - kerf); // Exact kerf-adjusted slot width
+
+            // Center the base from z = -B/2 (rear) to z = +B/2 (front)
+            const zFront = B / 2;
+            const zRear = -B / 2;
+
+            // Front lip sits at the very front (+Z)
+            const lipBaseY = Math.max(10, Math.min(18, FW * 0.72));
+            const zLipOuter = zFront;
+
+            // When the cutout frame is enabled (e.g. Roland S-1 fits IN the hole),
+            // eliminate the empty front hook gap so the frame mates flush with the front toe.
+            const hasLip = !state.cutoutEnabled;
+            const zLipInner = hasLip ? (zFront - lipD) : zFront;
+            const cradleSeat = hasLip ? Math.max(10, Math.min(20, lipD * 0.65)) : 0;
+            const zBackBottom = zLipInner - cradleSeat;
+            const effectiveLipH = hasLip ? lipH : 0;
+
+            // Backrest slope going UP (+Y) and BACK (-Z)
+            const zBackTop = zBackBottom - L * Math.cos(rad);
+            const yBackTop = lipBaseY + L * Math.sin(rad);
+            const effectiveRearZ = Math.min(zRear, zBackTop - FW * 0.5);
+
+            // Half-lap crossbar specs (2 identical interlocking braces)
+            const braceH = Math.max(14, Math.min(20, FW));
+            const notchH = braceH / 2;
+
+            // Place front and rear crossbars inside the base cleanly
+            const zBraceFront = Math.max(effectiveRearZ + 28, zBackBottom - 12);
+            const zBraceRear = Math.min(zBraceFront - 30, effectiveRearZ + 20);
+
+            // Shift u so u=0 is effectiveRearZ for clean positive 2D bounding boxes
+            const uMin = effectiveRearZ;
+            const toU = (z) => z - uMin;
+            const uLen = zLipOuter - uMin;
+
+            const uBF = toU(zBraceFront);
+            const uBR = toU(zBraceRear);
+            const uLipInner = toU(zLipInner);
+            const uBackBottom = toU(zBackBottom);
+            const uBackTop = toU(zBackTop);
+            const rearHeight = Math.max(18, Math.min(yBackTop - 6, lipBaseY + FW * 0.65));
+
+            // Raw Side Cheek outline
+            const sideRaw = hasLip ? [
+                [0, 0],                              // 0: rear heel
+                [uBR - slotW / 2, 0],                // 1: rear slot left bottom
+                [uBR - slotW / 2, notchH],           // 2: rear slot left top
+                [uBR + slotW / 2, notchH],           // 3: rear slot right top
+                [uBR + slotW / 2, 0],                // 4: rear slot right bottom
+                [uBF - slotW / 2, 0],                // 5: front slot left bottom
+                [uBF - slotW / 2, notchH],           // 6: front slot left top
+                [uBF + slotW / 2, notchH],           // 7: front slot right top
+                [uBF + slotW / 2, 0],                // 8: front slot right bottom
+                [uLen, 0],                           // 9: front toe
+                [uLen, lipBaseY + effectiveLipH],    // 10: front lip outer top
+                [uLipInner, lipBaseY + effectiveLipH], // 11: front lip inner top
+                [uLipInner, lipBaseY],               // 12: front lip inner cradle
+                [uBackBottom, lipBaseY],             // 13: flat cradle seat back corner
+                [uBackTop, yBackTop],                // 14: top backrest tip
+                [0, rearHeight]                      // 15: rear heel top
+            ] : [
+                [0, 0],                              // 0: rear heel
+                [uBR - slotW / 2, 0],                // 1: rear slot left bottom
+                [uBR - slotW / 2, notchH],           // 2: rear slot left top
+                [uBR + slotW / 2, notchH],           // 3: rear slot right top
+                [uBR + slotW / 2, 0],                // 4: rear slot right bottom
+                [uBF - slotW / 2, 0],                // 5: front slot left bottom
+                [uBF - slotW / 2, notchH],           // 6: front slot left top
+                [uBF + slotW / 2, notchH],           // 7: front slot right top
+                [uBF + slotW / 2, 0],                // 8: front slot right bottom
+                [uLen, 0],                           // 9: front toe (flush with plate)
+                [uBackBottom, lipBaseY],             // 10: front cradle corner (flush with plate bottom)
+                // Add two interlocking tenon tabs along the backrest slope to lock the cutout plate in place
+                ...(() => {
+                    const tabW = Math.min(18, L * 0.16);
+                    const s1 = 0.22, s2 = 0.78;
+                    const nx = Math.sin(rad) * T; // Normal pointing up/forward from slope
+                    const ny = Math.cos(rad) * T;
+                    const ptOnSlope = (s) => [
+                        uBackBottom + (uBackTop - uBackBottom) * s,
+                        lipBaseY + (yBackTop - lipBaseY) * s
+                    ];
+                    const t1a = ptOnSlope(s1 - tabW / (2 * L));
+                    const t1b = ptOnSlope(s1 + tabW / (2 * L));
+                    const t2a = ptOnSlope(s2 - tabW / (2 * L));
+                    const t2b = ptOnSlope(s2 + tabW / (2 * L));
+                    return [
+                        t1a, [t1a[0] + nx, t1a[1] + ny], [t1b[0] + nx, t1b[1] + ny], t1b,
+                        t2a, [t2a[0] + nx, t2a[1] + ny], [t2b[0] + nx, t2b[1] + ny], t2b
+                    ];
+                })(),
+                [uBackTop, yBackTop],                // top backrest tip
+                [0, rearHeight]                      // rear heel top
+            ];
+
+            // Fillet radii per vertex (0 on half-lap slot and tab vertices so joints stay crisp)
+            const cradleR = hasLip ? Math.min(Math.max(CR, 5), cradleSeat * 0.45, lipH * 0.55) : CR;
+            const sideRadii = hasLip ? [
+                CR,       // 0: rear heel
+                0, 0, 0, 0, // rear slot
+                0, 0, 0, 0, // front slot
+                CR,       // 9: front toe
+                Math.min(CR, lipD * 0.4, lipH * 0.5), // 10: lip outer top
+                Math.min(CR * 0.7, lipH * 0.45),      // 11: lip inner top
+                cradleR,  // 12: front lip inner cradle (rounded)
+                cradleR,  // 13: flat cradle seat back corner (rounded)
+                CR,       // 14: top backrest tip
+                CR        // 15: rear heel top
+            ] : [
+                CR,       // 0: rear heel
+                0, 0, 0, 0, // rear slot
+                0, 0, 0, 0, // front slot
+                CR,       // 9: front toe
+                Math.min(CR, lipBaseY * 0.45), // 10: front edge mating flush with plate
+                0, 0, 0, 0, // tab 1 crisp corners
+                0, 0, 0, 0, // tab 2 crisp corners
+                CR,       // top backrest tip
+                CR        // rear heel top
+            ];
+
+            const sideCheekUV = filletPolygon(sideRaw, sideRadii, 6);
+
+            // Optional sleek interior truss cutout window inside the side cheek
+            const holesUV = [];
+            const bottomClearance = Math.max(notchH + 7, FW * 0.65);
+            const hLeft = Math.max(FW * 0.75, 11);
+            const hRight = uBackBottom - Math.max(FW * 0.8, 12);
+            const hBottom = bottomClearance;
+
+            // Backrest top line height y(u) between uBackTop and uBackBottom
+            const slopeY = (u) => {
+                if (Math.abs(uBackBottom - uBackTop) < 0.01) return yBackTop;
+                const t = (u - uBackTop) / (uBackBottom - uBackTop);
+                return yBackTop + t * (lipBaseY - yBackTop);
+            };
+
+            if (hRight - hLeft > 22) {
+                const topLeftY = Math.min(rearHeight + (yBackTop - rearHeight) * 0.45, slopeY(hLeft)) - FW * 0.58;
+                const topRightY = slopeY(hRight) - FW * 0.42;
+                const uPeak = Math.min(hRight - 8, Math.max(hLeft + 8, uBackTop));
+                const peakY = yBackTop - FW * 0.85;
+
+                // Only add hole if there's comfortable structural margin
+                if (Math.max(topLeftY, peakY) - hBottom > 12 && topRightY - hBottom > 8) {
+                    const holeRaw = [
+                        [hLeft, hBottom],
+                        [hRight, hBottom],
+                        [hRight, Math.max(hBottom + 6, topRightY)],
+                        [uPeak, Math.max(hBottom + 10, peakY)],
+                        [hLeft, Math.max(hBottom + 8, topLeftY)]
+                    ];
+                    holesUV.push(filletPolygon(holeRaw, Math.min(CR * 0.85, 5), 5));
+                }
+            }
+
+            // Compute exact cheek bounding box
+            const sideW = uLen;
+            const sideH = Math.max(...sideCheekUV.map(pt => pt[1]));
+
+            // Crossbars span along X from -W/2 to +W/2
+            const cheekInset = Math.min(state.cheekInset, Math.max(4, W * 0.25));
+            const halfSpan = W / 2 - cheekInset;
+            const xLeftSlot = W / 2 - halfSpan;
+            const xRightSlot = W / 2 + halfSpan;
+
+            // Crossbar outline with rounded outer ends and crisp half-lap slots
+            const braceRaw = [
+                [0, 0],
+                [W, 0],
+                [W, braceH],
+                [xRightSlot + slotW / 2, braceH],
+                [xRightSlot + slotW / 2, notchH],
+                [xRightSlot - slotW / 2, notchH],
+                [xRightSlot - slotW / 2, braceH],
+                [xLeftSlot + slotW / 2, braceH],
+                [xLeftSlot + slotW / 2, notchH],
+                [xLeftSlot - slotW / 2, notchH],
+                [xLeftSlot - slotW / 2, braceH],
+                [0, braceH]
+            ];
+            const braceCR = Math.min(CR * 0.8, braceH * 0.35);
+            const braceRadii = [braceCR, braceCR, braceCR, 0, 0, 0, 0, 0, 0, 0, 0, braceCR];
+            const braceXY = filletPolygon(braceRaw, braceRadii, 5);
+
+            // Center Cradle / Faceplate (rests along the inclined backrest)
+            const plateW = W;
+            const plateH = L;
+            const cutoutW = Math.min(state.cutoutW, plateW - 24);
+            const cutoutH = Math.min(state.cutoutH, plateH - 22);
+
+            // Auto-nest onto A4 (297 × 210 mm)
+            const gap = 5;
+            const parts = [];
+            let curX = SAFE_MARGIN;
+            let curY = SAFE_MARGIN;
+
+            // Row 1: Two Side Cheeks
+            parts.push({
+                id: 'side-l',
+                label: 'SIDE L',
+                type: 'poly',
+                x: curX,
+                y: curY,
+                w: sideW,
+                h: sideH,
+                points: sideCheekUV,
+                holes: holesUV
+            });
+            curX += sideW + gap;
+
+            if (curX + sideW > SHEET_W - SAFE_MARGIN) {
+                curX = SAFE_MARGIN;
+                curY += sideH + gap;
+            }
+            parts.push({
+                id: 'side-r',
+                label: 'SIDE R',
+                type: 'poly',
+                x: curX,
+                y: curY,
+                w: sideW,
+                h: sideH,
+                points: sideCheekUV,
+                holes: holesUV
+            });
+
+            // Row 2: Two Crossbars
+            curX = SAFE_MARGIN;
+            curY = Math.max(curY + sideH + gap, SAFE_MARGIN + sideH + gap);
+
+            parts.push({
+                id: 'brace-front',
+                label: 'BRACE FRONT',
+                type: 'poly',
+                x: curX,
+                y: curY,
+                w: W,
+                h: braceH,
+                points: braceXY,
+                holes: []
+            });
+            curY += braceH + gap;
+
+            parts.push({
+                id: 'brace-rear',
+                label: 'BRACE REAR',
+                type: 'poly',
+                x: curX,
+                y: curY,
+                w: W,
+                h: braceH,
+                points: braceXY,
+                holes: []
+            });
+            curY += braceH + gap;
+
+            // Row 3: Optional Center Shelf / Synth Cradle Plate with Cutout & Matching Mortise Slots
+            const plateRadius = Math.min(CR, 10);
+            if (state.cutoutEnabled) {
+                const cx = (plateW - cutoutW) / 2;
+                const cy = (plateH - cutoutH) / 2;
+                const tabW = Math.min(18, L * 0.16);
+                const s1 = 0.22, s2 = 0.78;
+                const mortiseSlots = [
+                    { x: xLeftSlot - slotW / 2, y: plateH * (1 - s1) - tabW / 2, w: slotW, h: tabW },
+                    { x: xLeftSlot - slotW / 2, y: plateH * (1 - s2) - tabW / 2, w: slotW, h: tabW },
+                    { x: xRightSlot - slotW / 2, y: plateH * (1 - s1) - tabW / 2, w: slotW, h: tabW },
+                    { x: xRightSlot - slotW / 2, y: plateH * (1 - s2) - tabW / 2, w: slotW, h: tabW }
+                ];
+                parts.push({
+                    id: 'cradle-plate',
+                    label: 'CRADLE / CUTOUT PLATE',
+                    type: 'plate',
+                    x: curX,
+                    y: curY,
+                    w: plateW,
+                    h: plateH,
+                    radius: plateRadius,
+                    cutout: { x: cx, y: cy, w: cutoutW, h: cutoutH, radius: Math.min(CR * 0.85, 8) },
+                    slots: mortiseSlots
+                });
+            }
+
+            // Auto-assign parts to Sheet 1 or Sheet 2 (297 × 210 mm A4)
+            let maxSheet = 0;
+            parts.forEach(part => {
+                part.sheet = 0;
+                if (part.y + part.h > SHEET_H - SAFE_MARGIN) {
+                    part.sheet = 1;
+                    part.y = SAFE_MARGIN;
+                    maxSheet = 1;
+                }
+            });
+
+            // Overflow check against 2 × A4 (297×210mm)
+            let overflow = false;
+            parts.forEach(part => {
+                if (part.x + part.w > SHEET_W - SAFE_MARGIN || part.y + part.h > SHEET_H - SAFE_MARGIN) {
+                    overflow = true;
+                }
+            });
+
+            currentParts = parts;
+            sheetOverflow = overflow;
+            sheetCount = maxSheet + 1;
+
+            return {
+                parts,
+                overflow,
+                sheetCount,
+                meta: {
+                    W, L, B, T, FW, CR, slotW, rad,
+                    uMin, zLipInner, zLipOuter, lipBaseY, lipH,
+                    zBackBottom, zBackTop, yBackTop,
+                    zBraceFront, zBraceRear,
+                    braceH, notchH, halfSpan,
+                    sideCheekUV, holesUV, braceXY,
+                    plateRadius, cutoutW, cutoutH
+                }
+            };
+        }
+
+        // --- Three.js 3D Preview (+Z Front, Y = 0 Ground, Exact Interlocking) ---
+        let scene, camera, renderer, standGroup;
+        let isDragging = false;
+        let prevMouse = { x: 0, y: 0 };
+        let orbit = { theta: 0.55, phi: 0.36, radius: 330 };
+
+        function resetCamera() {
+            orbit = { theta: 0.55, phi: 0.36, radius: 330 };
+            updateCamera();
+        }
+
+        function init3D() {
+            const container = document.getElementById('three-container');
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0b0f17);
+
+            camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 1, 2000);
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+
+            // Lighting
+            scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+            const keyLight = new THREE.DirectionalLight(0xfff1dc, 0.9);
+            keyLight.position.set(160, 260, 240);
+            scene.add(keyLight);
+
+            const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.35);
+            rimLight.position.set(-180, 120, -200);
+            scene.add(rimLight);
+
+            // Ground plane Y = 0 grid
+            const grid = new THREE.GridHelper(440, 22, 0x334155, 0x1e293b);
+            grid.position.y = 0;
+            scene.add(grid);
+
+            standGroup = new THREE.Group();
+            scene.add(standGroup);
+
+            // Pointer orbit controls
+            const el = renderer.domElement;
+            el.addEventListener('pointerdown', (e) => {
+                isDragging = true;
+                prevMouse = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('pointerup', () => isDragging = false);
+            window.addEventListener('pointermove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - prevMouse.x;
+                const dy = e.clientY - prevMouse.y;
+                orbit.theta -= dx * 0.008;
+                orbit.phi = Math.max(0.06, Math.min(Math.PI / 2 - 0.04, orbit.phi + dy * 0.008));
+                prevMouse = { x: e.clientX, y: e.clientY };
+                updateCamera();
+            });
+            el.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                orbit.radius = Math.max(120, Math.min(720, orbit.radius + e.deltaY * 0.35));
+                updateCamera();
+            }, { passive: false });
+
+            window.addEventListener('resize', resize3D);
+            updateCamera();
+            update3DStand();
+            animate3D();
+        }
+
+        function updateCamera() {
+            if (!camera) return;
+            // Front-3/4 view looking toward +Z, +Y
+            camera.position.x = orbit.radius * Math.sin(orbit.theta) * Math.cos(orbit.phi);
+            camera.position.y = orbit.radius * Math.sin(orbit.phi) + 32;
+            camera.position.z = orbit.radius * Math.cos(orbit.theta) * Math.cos(orbit.phi);
+            camera.lookAt(0, 32, 0);
+        }
+
+        function resize3D() {
+            const container = document.getElementById('three-container');
+            if (!container || !renderer || !camera) return;
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            if (w === 0 || h === 0) return;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }
+
+        function update3DStand() {
+            if (!standGroup) return;
+            while (standGroup.children.length > 0) {
+                standGroup.remove(standGroup.children[0]);
+            }
+
+            const { meta } = computeStandGeometry();
+            const explodeFactor = state.explode / 100; // 0 to 1
+            const expX = explodeFactor * 40;
+            const expY = explodeFactor * 36;
+            const expZ = explodeFactor * 36;
+
+            // Birch plywood face + burnt laser-cut edge materials
+            const woodMat = new THREE.MeshStandardMaterial({ color: 0xdfb988, roughness: 0.78, metalness: 0.04 });
+            const edgeMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.92 });
+            const materials = [woodMat, edgeMat];
+
+            // --- 1. Left & Right Side Cheeks ---
+            // Build THREE.Shape directly from filleted sideCheekUV (u = z - uMin, v = y)
+            const cheekShape = new THREE.Shape();
+            meta.sideCheekUV.forEach(([u, v], idx) => {
+                if (idx === 0) cheekShape.moveTo(u, v);
+                else cheekShape.lineTo(u, v);
+            });
+            cheekShape.closePath();
+
+            // Interior sleek weight-saving truss holes
+            if (meta.holesUV && meta.holesUV.length > 0) {
+                meta.holesUV.forEach(holePts => {
+                    const holePath = new THREE.Path();
+                    holePts.forEach(([u, v], idx) => {
+                        if (idx === 0) holePath.moveTo(u, v);
+                        else holePath.lineTo(u, v);
+                    });
+                    holePath.closePath();
+                    cheekShape.holes.push(holePath);
+                });
+            }
+
+            const cheekGeo = new THREE.ExtrudeGeometry(cheekShape, { depth: meta.T, bevelEnabled: false });
+            // Extrude starts in XY with depth along +Z.
+            // Rotate Y by -90° so local +X (u) points toward +Z, and extrusion depth goes along -X.
+            cheekGeo.rotateY(-Math.PI / 2);
+            // Translate so u=0 aligns with world z=uMin and thickness is centered at x=0
+            cheekGeo.translate(meta.T / 2, 0, meta.uMin);
+
+            const leftCheek = new THREE.Mesh(cheekGeo, materials);
+            leftCheek.position.set(-meta.halfSpan - expX, 0, 0);
+            standGroup.add(leftCheek);
+
+            const rightCheek = new THREE.Mesh(cheekGeo, materials);
+            rightCheek.position.set(meta.halfSpan + expX, 0, 0);
+            standGroup.add(rightCheek);
+
+            // --- 2. Front & Rear Interlocking Crossbars ---
+            // Build exact crossbar shape with downward half-lap notches matching the side cheeks
+            const braceShape = new THREE.Shape();
+            meta.braceXY.forEach(([x, y], idx) => {
+                if (idx === 0) braceShape.moveTo(x - meta.W / 2, y);
+                else braceShape.lineTo(x - meta.W / 2, y);
+            });
+            braceShape.closePath();
+
+            const braceGeo = new THREE.ExtrudeGeometry(braceShape, { depth: meta.T, bevelEnabled: false });
+            braceGeo.translate(0, 0, -meta.T / 2);
+
+            const frontBrace = new THREE.Mesh(braceGeo, materials);
+            frontBrace.position.set(0, -expY * 0.5, meta.zBraceFront);
+            standGroup.add(frontBrace);
+
+            const rearBrace = new THREE.Mesh(braceGeo, materials);
+            rearBrace.position.set(0, -expY * 0.5, meta.zBraceRear);
+            standGroup.add(rearBrace);
+
+            // --- 3. Optional Center Cradle / Faceplate resting flush on the inclined backrest ---
+            if (state.cutoutEnabled) {
+                const hw = meta.W / 2;
+                const hl = meta.L / 2;
+                const pr = Math.min(meta.plateRadius, hw * 0.4, hl * 0.4);
+                const pShape = new THREE.Shape();
+                pShape.moveTo(-hw + pr, -hl);
+                pShape.lineTo(hw - pr, -hl);
+                pShape.quadraticCurveTo(hw, -hl, hw, -hl + pr);
+                pShape.lineTo(hw, hl - pr);
+                pShape.quadraticCurveTo(hw, hl, hw - pr, hl);
+                pShape.lineTo(-hw + pr, hl);
+                pShape.quadraticCurveTo(-hw, hl, -hw, hl - pr);
+                pShape.lineTo(-hw, -hl + pr);
+                pShape.quadraticCurveTo(-hw, -hl, -hw + pr, -hl);
+
+                // Center cutout hole with rounded corners
+                const hcW = meta.cutoutW / 2;
+                const hcH = meta.cutoutH / 2;
+                const cr = Math.min(meta.CR * 0.85, hcW * 0.4, hcH * 0.4);
+                const hole = new THREE.Path();
+                hole.moveTo(-hcW + cr, -hcH);
+                hole.lineTo(hcW - cr, -hcH);
+                hole.quadraticCurveTo(hcW, -hcH, hcW, -hcH + cr);
+                hole.lineTo(hcW, hcH - cr);
+                hole.quadraticCurveTo(hcW, hcH, hcW - cr, hcH);
+                hole.lineTo(-hcW + cr, hcH);
+                hole.quadraticCurveTo(-hcW, hcH, -hcW, hcH - cr);
+                hole.lineTo(-hcW, -hcH + cr);
+                hole.quadraticCurveTo(-hcW, -hcH, -hcW + cr, -hcH);
+                pShape.holes.push(hole);
+
+                // 4 matching mortise slots in the 3D plate so you can see the tabs lock through
+                const tabW = Math.min(18, meta.L * 0.16);
+                const s1 = 0.22, s2 = 0.78;
+                [-meta.halfSpan, meta.halfSpan].forEach(sx => {
+                    [s1, s2].forEach(sv => {
+                        const sy = -hl + meta.L * sv;
+                        const sPath = new THREE.Path();
+                        sPath.moveTo(sx - meta.slotW / 2, sy - tabW / 2);
+                        sPath.lineTo(sx + meta.slotW / 2, sy - tabW / 2);
+                        sPath.lineTo(sx + meta.slotW / 2, sy + tabW / 2);
+                        sPath.lineTo(sx - meta.slotW / 2, sy + tabW / 2);
+                        sPath.closePath();
+                        pShape.holes.push(sPath);
+                    });
+                });
+
+                const plateGeo = new THREE.ExtrudeGeometry(pShape, { depth: meta.T, bevelEnabled: false });
+                const plate = new THREE.Mesh(plateGeo, materials);
+
+                // Backrest slope runs from (zBackBottom, lipBaseY) UP (+Y) and BACK (-Z) to (zBackTop, yBackTop).
+                // Its angle from the horizontal is meta.rad.
+                const midZ = (meta.zBackBottom + meta.zBackTop) / 2;
+                const midY = (meta.lipBaseY + meta.yBackTop) / 2;
+                const normalY = Math.cos(meta.rad);
+                const normalZ = Math.sin(meta.rad);
+
+                // Rotate around X so local +Y aligns with the backrest slope and local +Z faces the viewer (+Z, +Y).
+                // Local -Y is at the bottom edge of the plate, resting directly at (zBackBottom, lipBaseY).
+                plate.rotation.x = -(Math.PI / 2 - meta.rad);
+                // Place back face (local z=0) strictly flush on the backrest slope + explode offset along normal
+                plate.position.set(0, midY + normalY * expZ, midZ + normalZ * expZ);
+                standGroup.add(plate);
+            }
+        }
+
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        // --- UI Controls ---
+        function bindControls() {
+            const sliders = ['width', 'backrest', 'baseDepth', 'angle', 'lipDepth', 'lipHeight', 'frameWidth', 'cornerRadius', 'cheekInset', 'thickness', 'kerf', 'bezelWidth', 'cutoutW', 'cutoutH', 'explode'];
+            sliders.forEach(key => {
+                const el = document.getElementById(`in-${key}`);
+                if (!el) return;
+                el.addEventListener('input', () => {
+                    state[key] = parseFloat(el.value);
+                    const valEl = document.getElementById(`val-${key}`);
+                    if (valEl) {
+                        valEl.textContent = (key === 'thickness' || key === 'kerf') ? state[key].toFixed(key === 'kerf' ? 2 : 1) : state[key];
+                    }
+                    // When adjusting Bezel Width, keep the cutout fixed and resize the overall part width/height
+                    if (key === 'bezelWidth') {
+                        const newW = Math.min(240, Math.max(60, Math.round(state.cutoutW + state.bezelWidth * 2)));
+                        const newL = Math.min(200, Math.max(60, Math.round(state.cutoutH + state.bezelWidth * 2)));
+                        state.width = newW;
+                        state.backrest = newL;
+                        const wEl = document.getElementById('in-width');
+                        const wVal = document.getElementById('val-width');
+                        if (wEl) wEl.value = newW;
+                        if (wVal) wVal.textContent = newW;
+                    }
+                    const slotEl = document.getElementById('val-slotWidth');
+                    if (slotEl) {
+                        slotEl.textContent = Math.max(0.6, state.thickness - state.kerf).toFixed(2);
+                    }
+                    refreshAll();
+                });
+            });
+
+            document.getElementById('in-cutoutEnabled').addEventListener('change', (e) => {
+                state.cutoutEnabled = e.target.checked;
+                document.getElementById('cutout-controls').style.opacity = state.cutoutEnabled ? '1' : '0.4';
+                refreshAll();
+            });
+
+            document.getElementById('in-showSheet').addEventListener('change', (e) => {
+                state.showSheet = e.target.checked;
+                renderSVG();
+            });
+
+            document.getElementById('in-showLabels').addEventListener('change', (e) => {
+                state.showLabels = e.target.checked;
+                renderSVG();
+            });
+        }
+
+        function applyPreset(name) {
+            const p = PRESETS[name];
+            if (!p) return;
+            Object.assign(state, p, { activePreset: name });
+            state.bezelWidth = Math.max(6, Math.round(Math.min((state.width - state.cutoutW) / 2, (state.backrest - state.cutoutH) / 2)));
+
+            // Update active preset button styling in the UI
+            document.querySelectorAll('.preset-btn').forEach(btn => {
+                const isActive = btn.id === `preset-${name}`;
+                btn.className = isActive
+                    ? 'preset-btn px-2.5 py-2 rounded-lg border text-left transition border-orange-500 bg-orange-500/15'
+                    : 'preset-btn px-2.5 py-2 rounded-lg border text-left transition border-slate-700 bg-slate-800/70 hover:border-orange-500/50';
+                const titleEl = btn.querySelector('div:first-child');
+                const subEl = btn.querySelector('div:last-child');
+                if (titleEl) titleEl.className = isActive ? 'text-xs font-semibold text-orange-300' : 'text-xs font-semibold text-white';
+                if (subEl) subEl.className = isActive ? 'text-[10px] text-orange-200/70 font-mono' : 'text-[10px] text-slate-400 font-mono';
+            });
+
+            ['width', 'backrest', 'baseDepth', 'angle', 'lipDepth', 'lipHeight', 'frameWidth', 'cornerRadius', 'thickness', 'kerf', 'bezelWidth', 'cutoutW', 'cutoutH'].forEach(key => {
+                const el = document.getElementById(`in-${key}`);
+                const valEl = document.getElementById(`val-${key}`);
+                if (el) el.value = state[key];
+                if (valEl) {
+                    valEl.textContent = (key === 'thickness' || key === 'kerf') ? state[key].toFixed(key === 'kerf' ? 2 : 1) : state[key];
+                }
+            });
+            document.getElementById('in-cutoutEnabled').checked = state.cutoutEnabled;
+            document.getElementById('cutout-controls').style.opacity = state.cutoutEnabled ? '1' : '0.4';
+            const slotEl = document.getElementById('val-slotWidth');
+            if (slotEl) {
+                slotEl.textContent = Math.max(0.6, state.thickness - state.kerf).toFixed(2);
+            }
+
+            refreshAll();
+        }
+
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            const p3 = document.getElementById('panel-3d');
+            const p2 = document.getElementById('panel-2d');
+
+            ['split', '3d', '2d'].forEach(m => {
+                const t = document.getElementById(`tab-${m}`);
+                if (t) {
+                    t.className = m === mode
+                        ? 'px-3 py-1 text-xs font-medium rounded-md transition bg-slate-800 text-white shadow'
+                        : 'px-3 py-1 text-xs font-medium rounded-md transition text-slate-400 hover:text-white';
+                }
+            });
+
+            if (mode === 'split') {
+                p3.classList.remove('hidden');
+                p2.classList.remove('hidden');
+            } else if (mode === '3d') {
+                p3.classList.remove('hidden');
+                p2.classList.add('hidden');
+            } else {
+                p3.classList.add('hidden');
+                p2.classList.remove('hidden');
+            }
+            setTimeout(resize3D, 50);
+        }
+
+        function refreshAll() {
+            renderSVG();
+            update3DStand();
+        }
+
+        window.onload = () => {
+            bindControls();
+            applyPreset('roland');
+            init3D();
+        };
+    </script>
+</body>
+</html>
