@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a quick, confident workshop tool; the picture does the talking.
+IDEA: a faceted gem or low-poly sculpture: the photo is cut into lit panels.
+PICTURE: the live faceted result, large, with a split handle to compare with the photo.
+COLOUR and TYPE: graphite and paper fields, one hot accent for active controls; Archivo throughout (same family as SVG tracer).
+LAYOUT: settings rail left, big stage right; stage first on phones with swipeable toolbars.
+*/
+:root{color-scheme:light dark;--accent:#ff4a1c;--accent-ink:#fff;--bg:#e9e7e1;--panel:#fbfaf7;--ink:#15161a;--mute:#5c5f67;--line:#d6d3cb;--chk1:#fff;--chk2:#eeece7}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111215;--panel:#1a1c20;--ink:#ecebe6;--mute:#9b9ea6;--line:#2c2f36;--chk1:#24262b;--chk2:#1d1f23}}
+:root[data-theme=dark]{--bg:#111215;--panel:#1a1c20;--ink:#ecebe6;--mute:#9b9ea6;--line:#2c2f36;--chk1:#24262b;--chk2:#1d1f23}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+button,input,select,label,summary{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:18px max(3vw,16px);border-bottom:1px solid var(--line)}
+h1{font-size:clamp(26px,3vw,34px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
+.sub{color:var(--mute);font-size:14px;margin:2px 0 0}
+.acts{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px}
+button,.btn{font:600 15px/1 Archivo,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+button:hover,.btn:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+main{display:grid;grid-template-columns:330px minmax(0,1fr);min-height:calc(100vh - 84px)}
+aside{order:-1;border-right:1px solid var(--line);padding:16px max(1.4vw,16px) 28px;overflow:auto;max-height:calc(100vh - 84px)}
+section+section{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+h2{font-size:13px;font-weight:600;color:var(--mute);margin:0 0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:0 12px;font-size:14px;border-radius:99px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{border:0;min-height:38px;justify-content:center;background:transparent;font-size:14px;padding:0 8px}
+.seg button[aria-pressed=true]{background:var(--panel);box-shadow:0 1px 3px rgb(0 0 0/.18)}
+.row{margin:12px 0}
+.row label,.lab{display:flex;justify-content:space-between;font-size:14px;font-weight:500;margin-bottom:2px}
+.lab{margin-top:12px}
+output{font-variant-numeric:tabular-nums;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.check{display:flex;align-items:center;gap:10px;font-size:15px;min-height:40px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.inline{display:flex;gap:8px;align-items:center}
+select,input[type=text]{font:16px Archivo,sans-serif;width:100%;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+input[type=color]{width:52px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:4px;cursor:pointer;flex:none}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:4px;max-height:210px;overflow:auto;padding:2px;margin-top:10px}
+.sw button{min-height:34px;padding:0;border-radius:6px;border:2px solid transparent}
+.sw button[aria-pressed=false]{opacity:.22}
+.sw button[aria-pressed=true]{border-color:var(--panel);box-shadow:0 0 0 1px var(--line)}
+.used{display:grid;gap:4px;margin-top:10px;font-size:13px;max-height:240px;overflow:auto}
+.used div{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center}
+.used i{width:22px;height:22px;border-radius:5px;border:1px solid var(--line)}
+.used span:last-child{color:var(--mute);font-variant-numeric:tabular-nums}
+details{border:1px solid var(--line);border-radius:10px;padding:0 12px;margin-top:10px;background:var(--panel)}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;font-size:14px;cursor:pointer}
+textarea{width:100%;min-height:90px;font:14px/1.4 ui-monospace,monospace;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
+.stagewrap{display:flex;flex-direction:column;min-height:0}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px max(2vw,14px);border-bottom:1px solid var(--line)}
+.bar .seg{width:min(100%,480px)}
+#stats{margin-left:auto;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+#stage{flex:1;position:relative;min-height:440px;display:grid;place-items:center;padding:20px;background:repeating-conic-gradient(var(--chk1) 0 25%,var(--chk2) 0 50%) 0 0/22px 22px}
+#stage.drag{outline:3px dashed var(--accent);outline-offset:-10px}
+#frame{position:relative;box-shadow:0 10px 40px rgb(0 0 0/.18);touch-action:none;user-select:none}
+#frame>canvas,#vec{position:absolute;inset:0;width:100%;height:100%;display:block}
+#vec svg{width:100%;height:100%;display:block}
+#divider{position:absolute;top:-8px;bottom:-8px;width:2px;background:var(--accent);transform:translateX(-1px);pointer-events:none}
+#divider::after{content:"";position:absolute;top:50%;left:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--accent);box-shadow:0 2px 8px rgb(0 0 0/.3)}
+#frame[data-view=split]{cursor:ew-resize}
+#frame:not([data-view=split]) #divider{display:none}
+#frame[data-view=result]>canvas{visibility:hidden}
+#frame[data-view=photo] #vec,#frame[data-view=height] #vec{visibility:hidden}
+#frame[data-view=wire]>canvas{opacity:.35}
+#frame[data-view=wire] path{fill:none!important;stroke:var(--accent)!important;stroke-width:.8px!important;vector-effect:non-scaling-stroke}
+#frame[data-view=wire] rect{fill:none!important}
+#sun{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;z-index:4;cursor:grab;touch-action:none;
+  background:radial-gradient(circle at 50% 50%,#fffbd6 0 22%,#ffd23a 48%,#ffab00 100%);border:2px solid #fff;
+  box-shadow:0 0 0 1px rgb(0 0 0/.25),0 0 14px 5px rgb(255 196 0/.55);transition:box-shadow .2s}
+#sun::after{content:"";position:absolute;left:50%;top:50%;width:0;height:0;border:6px solid transparent;border-left:9px solid #ffab00;transform:translate(-50%,-50%) rotate(var(--in,0deg)) translateX(20px);filter:drop-shadow(0 0 1px rgb(0 0 0/.5))}
+#sun:active,#sun.live{cursor:grabbing;box-shadow:0 0 0 1px rgb(0 0 0/.25),0 0 22px 10px rgb(255 196 0/.75)}
+#sun:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#busy{position:absolute;top:14px;right:16px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:13px;opacity:0;transition:opacity .15s}
+#busy.on{opacity:1}
+#msg{min-height:20px;font-size:14px;color:var(--mute);padding:8px max(2vw,14px);border-top:1px solid var(--line)}
+.hide{display:none!important}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:none;touch-action:none;cursor:grab;background:radial-gradient(circle at 50% 35%,#3a3d44,#16171a)}
+#gl:active{cursor:grabbing}
+.glbar{position:absolute;left:14px;bottom:14px;display:none;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:#d8d8d8}
+.glbar button{min-height:36px;font-size:13px;padding:0 12px;background:rgb(26 28 32/.85);color:#eee;border-color:#444}
+.glbar button[aria-pressed=false]{opacity:.6}
+#stage[data-v3] #gl,#stage[data-v3] .glbar{display:flex}#stage[data-v3] #gl{display:block}#stage[data-v3] #frame{display:none}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{order:2;border-right:0;border-top:1px solid var(--line);max-height:none}#stage{min-height:56vh}}
+@media(max-width:600px){
+header{padding:10px 12px;gap:8px}.sub{display:none}h1{font-size:24px}
+.acts{margin-left:0;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.acts>*{justify-content:center;padding:0 4px;min-height:40px;font-size:13px;text-align:center;line-height:1.1}
+.bar{flex-wrap:nowrap;overflow-x:auto;padding:6px 10px;scrollbar-width:none}.bar::-webkit-scrollbar{display:none}.bar>*{flex:none}.bar .seg{width:auto}
+#stats{display:none}#stage{flex:none;min-height:0;height:60vh;padding:8px}}
+@media(prefers-reduced-motion:reduce){#busy{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Facet</h1><p class="sub">Turn a photo into geometric low-poly panels. Everything runs in your browser.</p></div>
+  <div class="acts">
+    <label class="btn" for="file">Open photo<input id="file" type="file" accept="image/*" class="hide"></label>
+    <button id="copy" type="button">Copy SVG</button>
+    <button id="save" type="button" class="primary">Download SVG</button>
+    <button id="savePng" type="button">Download PNG</button>
+  </div>
+</header>
+<main>
+  <div class="stagewrap">
+    <div class="bar">
+      <div class="seg" id="views" role="group" aria-label="Preview">
+        <button type="button" data-view="split" aria-pressed="true">Split</button>
+        <button type="button" data-view="result" aria-pressed="false">Result</button>
+        <button type="button" data-view="photo" aria-pressed="false">Photo</button>
+        <button type="button" data-view="height" aria-pressed="false">Height</button>
+        <button type="button" data-view="wire" aria-pressed="false">Wireframe</button>
+        <button type="button" data-view="3d" aria-pressed="false">3D</button>
+      </div>
+      <button type="button" id="shuffle">Shuffle panels</button>
+      <div id="stats"></div>
+    </div>
+    <div id="stage">
+      <div id="frame" data-view="split"><canvas id="orig" aria-label="Photo"></canvas><div id="vec"></div><div id="divider"></div><div id="sun" class="hide" role="slider" aria-label="Light direction" tabindex="0"></div></div>
+      <canvas id="gl" aria-label="3D preview. Drag to rotate, scroll to zoom."></canvas>
+      <div id="glBar" class="glbar"><button type="button" id="glCol" aria-pressed="true">Panel colours</button><button type="button" id="glReset">Reset view</button><span>Drag to turn · scroll or pinch to zoom</span></div>
+      <div id="busy">Cutting panels…</div>
+    </div>
+    <div id="msg">Showing a built-in sample. Open or drop a photo to facet your own.</div>
+  </div>
+  <aside>
+    <section>
+      <h2>Presets</h2>
+      <div class="chips" id="presets">
+        <button type="button" data-p="rainbow">Rainbow facets</button>
+        <button type="button" data-p="photo">Photo low-poly</button>
+        <button type="button" data-p="crystal">Crystal</button>
+        <button type="button" data-p="pantone">Pantone poster</button>
+        <button type="button" data-p="grey">Greyscale relief</button>
+      </div>
+    </section>
+    <section>
+      <h2>Panels</h2>
+      <div class="seg" id="shape" role="group" aria-label="Panel shape">
+        <button type="button" data-v="tri" aria-pressed="false">Triangles</button>
+        <button type="button" data-v="shard" aria-pressed="true">Shards</button>
+        <button type="button" data-v="crystal" aria-pressed="false">Crystals</button>
+      </div>
+      <p class="hint" id="shapeHint"></p>
+      <div class="row"><label for="count">Number of panels <output data-for="count"></output></label><input id="count" type="range" min="100" max="6000" step="50" value="1600"></div>
+      <div class="row"><label for="refine">Detail matching <output data-for="refine"></output></label><input id="refine" type="range" min="0" max="1" step="0.05" value="0.6">
+        <p class="hint" id="refineHint" style="margin-top:2px">Tests extra corners inside the facets that fit the photo worst, and keeps the ones that match it best.</p></div>
+      <div class="row"><label for="edgeF">Detail at edges <output data-for="edgeF"></output></label><input id="edgeF" type="range" min="0" max="1" step="0.05" value="0.6"></div>
+      <div class="row"><label for="heightF">Detail where height changes <output data-for="heightF"></output></label><input id="heightF" type="range" min="0" max="1" step="0.05" value="0.5"></div>
+      <div class="row"><label for="snapE">Snap corners to edges <output data-for="snapE"></output></label><input id="snapE" type="range" min="0" max="1" step="0.05" value="0.6"></div>
+      <div class="row"><label for="jitter">Irregularity <output data-for="jitter"></output></label><input id="jitter" type="range" min="0" max="1" step="0.05" value="0.8"></div>
+      <div id="shardBox">
+        <div class="row"><label for="mergeT">Merge similar neighbours <output data-for="mergeT"></output></label><input id="mergeT" type="range" min="0" max="40" step="1" value="14"></div>
+        <div class="row"><label for="mergeN">Largest shard (triangles) <output data-for="mergeN"></output></label><input id="mergeN" type="range" min="2" max="10" step="1" value="4"></div>
+      </div>
+    </section>
+    <section>
+      <h2>Height and light</h2>
+      <div class="seg" id="hsrc" role="group" aria-label="Height source">
+        <button type="button" data-v="lum" aria-pressed="true">From brightness</button>
+        <button type="button" data-v="map" aria-pressed="false">Depth map</button>
+      </div>
+      <div class="row">
+        <button type="button" id="aiDepth" class="primary" style="width:100%;justify-content:center">Generate depth map from photo</button>
+        <p class="hint" id="aiInfo">Uses the Depth Anything V2 Small AI model in your browser. The first run downloads about 27 MB.</p>
+        <button type="button" id="saveDepth" class="hide" style="width:100%;justify-content:center;margin-top:8px">Save depth map (PNG)</button>
+      </div>
+      <div id="mapBox" class="row">
+        <label class="btn" for="hfile" style="width:100%;justify-content:center">Open depth map…<input id="hfile" type="file" accept="image/*" class="hide"></label>
+        <p class="hint" id="mapInfo">A greyscale image the same shape as the photo, white = nearest. Your heightmap app’s output works here.</p>
+      </div>
+      <label class="check"><input id="hinv" type="checkbox"> Invert height (dark = high)</label>
+      <div class="row"><label for="hblur">Height smoothing <output data-for="hblur"></output></label><input id="hblur" type="range" min="0" max="24" step="1" value="6"></div>
+      <div class="row"><label for="relief">Relief depth <output data-for="relief"></output></label><input id="relief" type="range" min="0" max="3" step="0.05" value="1.2"></div>
+      <div class="row"><label for="lightA">Light direction <output data-for="lightA"></output></label><input id="lightA" type="range" min="0" max="355" step="5" value="135"></div>
+      <div class="row"><label for="lightE">Light height <output data-for="lightE"></output></label><input id="lightE" type="range" min="10" max="85" step="1" value="45"></div>
+      <div class="row"><label for="shade">Facet shading <output data-for="shade"></output></label><input id="shade" type="range" min="0" max="1.5" step="0.05" value="0.7"></div>
+      <div class="row"><label for="sparkle">Facet sparkle <output data-for="sparkle"></output></label><input id="sparkle" type="range" min="0" max="1" step="0.05" value="0.35"></div>
+    </section>
+    <section>
+      <h2>Colour</h2>
+      <span class="lab" style="margin-top:0">Panel colours come from</span>
+      <div class="seg" id="csrc" role="group" aria-label="Colour source">
+        <button type="button" data-v="photo" aria-pressed="false">The photo</button>
+        <button type="button" data-v="rainbow" aria-pressed="true">Rainbow sweep</button>
+      </div>
+      <div id="rbBox">
+        <div class="row"><label for="rbDir">Sweep direction</label>
+          <select id="rbDir"><option value="lr">Left to right</option><option value="tb">Top to bottom</option><option value="diag">Diagonal</option><option value="radial">From the centre</option></select></div>
+        <div class="row"><label for="hue0">Start hue <output data-for="hue0"></output></label><input id="hue0" type="range" min="0" max="360" step="5" value="210"></div>
+        <div class="row"><label for="hueSpan">Hue range <output data-for="hueSpan"></output></label><input id="hueSpan" type="range" min="-360" max="360" step="5" value="-270"></div>
+        <div class="row"><label for="sat">Saturation <output data-for="sat"></output></label><input id="sat" type="range" min="0" max="100" step="1" value="95"></div>
+        <div class="row"><label for="lumMix">Photo brightness shows through <output data-for="lumMix"></output></label><input id="lumMix" type="range" min="0" max="1" step="0.05" value="0.7"></div>
+      </div>
+      <span class="lab">Output colours</span>
+      <div class="seg" id="cout" role="group" aria-label="Output colours">
+        <button type="button" data-v="exact" aria-pressed="true">Exact</button>
+        <button type="button" data-v="pms" aria-pressed="false">Pantone</button>
+        <button type="button" data-v="grey" aria-pressed="false">Greyscale</button>
+      </div>
+      <div id="pmsBox">
+        <div class="row"><label for="pmsSet">Swatch set</label><select id="pmsSet"></select></div>
+        <div class="row"><label for="inks">Limit to most-used swatches <output data-for="inks"></output></label><input id="inks" type="range" min="0" max="24" step="1" value="0"></div>
+        <div class="inline"><button type="button" id="pmsAll" style="flex:1;justify-content:center">All on</button><button type="button" id="pmsNone" style="flex:1;justify-content:center">All off</button></div>
+        <div class="sw" id="swatches"></div>
+        <p class="hint">Tap a swatch to leave it out. Values are Pantone Solid Coated screen approximations: check against a physical Pantone guide before printing.</p>
+        <details><summary>Add your own swatches</summary>
+          <div class="inline" style="margin-bottom:8px"><input id="cName" type="text" placeholder="Name, e.g. PANTONE 7481 C" aria-label="Swatch name"><input id="cHex" type="color" value="#00b74f" aria-label="Swatch colour"></div>
+          <button type="button" id="cAdd" style="width:100%;justify-content:center">Add swatch</button>
+          <p class="hint">Or paste one per line as <code>NAME #RRGGBB</code>:</p>
+          <textarea id="cPaste" placeholder="PANTONE 802 C #44D62C"></textarea>
+          <button type="button" id="cPasteBtn" style="width:100%;justify-content:center;margin:8px 0 12px">Add pasted swatches</button>
+        </details>
+      </div>
+      <div id="greyBox"><div class="row"><label for="levels">Grey levels <output data-for="levels"></output></label><input id="levels" type="range" min="0" max="16" step="1" value="6"></div></div>
+      <div class="used" id="used"></div>
+    </section>
+    <section>
+      <h2>Background and edges</h2>
+      <label class="check"><input id="bgRemove" type="checkbox" checked> Cut out the subject</label>
+      <div id="cutBox">
+        <div class="row"><label for="cutSrc">Find the outline from</label><select id="cutSrc"><option value="colour">Plain background colour</option><option value="depth">Depth map</option></select></div>
+        <div id="cutColBox">
+          <label class="check"><input id="bgInner" type="checkbox" checked> Also remove enclosed gaps (e.g. between jaw and cheek)</label>
+          <div class="row"><label for="bgTol">Background tolerance <output data-for="bgTol"></output></label><input id="bgTol" type="range" min="1" max="40" step="1" value="6"></div>
+        </div>
+        <div id="cutDepBox">
+          <div class="row"><label for="depthCut">Depth cut-off <output data-for="depthCut"></output></label><input id="depthCut" type="range" min="0.01" max="0.95" step="0.01" value="0.15"></div>
+          <p class="hint" id="cutDepHint">Anything darker (further away) than this in the depth map is cut away. Works with busy backgrounds.</p>
+        </div>
+        <div class="row"><label for="edgeSp">Outline points <output data-for="edgeSp"></output></label><input id="edgeSp" type="range" min="0.2" max="1" step="0.05" value="0.5"></div>
+        <p class="hint">Panels are cut to follow the outline, so nothing overhangs the edge.</p>
+      </div>
+      <div class="row"><label for="bgFill">Background in the SVG</label><select id="bgFill"><option value="none">Transparent</option><option value="#ffffff">White</option><option value="#000000">Black</option></select></div>
+      <label class="check"><input id="seam" type="checkbox" checked> Hide hairline seams between panels</label>
+      <div class="row"><label for="gap">Grout lines <output data-for="gap"></output></label><input id="gap" type="range" min="0" max="6" step="0.25" value="0"></div>
+      <div class="row inline"><span class="lab" style="margin:0;flex:1">Grout colour</span><input id="gapCol" type="color" value="#ffffff" aria-label="Grout colour"></div>
+    </section>
+    <section>
+      <h2>Size</h2>
+      <div class="row"><label for="res">Working resolution <output data-for="res"></output></label><input id="res" type="range" min="300" max="1600" step="50" value="900"></div>
+      <div class="row"><label for="pngScale">PNG size</label><select id="pngScale"><option value="1">Same as photo</option><option value="2">2× larger</option><option value="4">4× larger</option></select></div>
+    </section>
+    <section>
+      <h2>3D relief (STL)</h2>
+      <div class="row"><label for="stlW">Width of the model (mm)</label><input id="stlW" type="text" inputmode="decimal" value="100"></div>
+      <div class="row"><label for="stlZ">Relief height <output data-for="stlZ"></output></label><input id="stlZ" type="range" min="0" max="40" step="0.5" value="6"></div>
+      <div class="row"><label for="stlBase">Base thickness <output data-for="stlBase"></output></label><input id="stlBase" type="range" min="0.4" max="15" step="0.2" value="2"></div>
+      <div class="row"><label for="stlShape">Shape</label><select id="stlShape"><option value="cut">Cut-out subject only</option><option value="plate">Subject on a rectangular plate</option></select></div>
+      <button type="button" id="saveStl" class="primary" style="width:100%;justify-content:center">Download STL</button>
+      <div class="row" style="margin-top:16px"><label for="mfN">3MF colours (filaments) <output data-for="mfN"></output></label><input id="mfN" type="range" min="1" max="16" step="1" value="8"></div>
+      <div class="row inline"><span class="lab" style="margin:0;flex:1">Sides and base colour</span><input id="mfBase" type="color" value="#ffffff" aria-label="Sides and base colour"></div>
+      <button type="button" id="save3mf" style="width:100%;justify-content:center">Download 3MF (with colours)</button>
+      <p class="hint" id="stlInfo">Each panel becomes a flat, angled facet. Heights come from the depth map, or brightness if you haven’t made one. STL has no colour.</p>
+    </section>
+  </aside>
+</main>
+<script>
+{
+/* ---------- Pantone Solid Coated screen approximations (source: pantonecolors.net listings) ---------- */
+const FAM={
+Reds:'185 C #E4002B|186 C #C8102E|Bright Red C #F93822|Warm Red C #F9423A|485 C #DA291C|201 C #9D2235|2452 C #C3366F|214 C #CE0F69|Rubine Red C #CE0058|7425 C #B52555|7635 C #C63663|6055 C #D34368|2040 C #DB0B5B|7636 C #BC204B|1925 C #E0004D|193 C #BF0D3E|1935 C #C5003E|192 C #E40046|1785 C #F8485E|2346 C #FF5869|710 C #E03E52|703 C #B83A4B|6045 C #ED7B86|2445 C #DD878D|1795 C #D22730|1788 C #EE2737|2035 C #D6001C|711 C #CB2C30|199 C #D50032|1797 C #CB333B|187 C #A6192E|188 C #76232F|7621 C #AB2328|7623 C #8A2B2B|4101 C #622128|2348 C #E5554F|170 C #FF8674|169 C #FFB3AB',
+Oranges:'Orange 021 C #FE5000|151 C #FF8200|1505 C #FF6900|158 C #E87722|165 C #FF6720|Orange 016 C #FF5600|1625 C #FFA38B|1635 C #FF8D6D|2023 C #FA9370|163 C #FF9D6E|162 C #FFBE9F|1565 C #FFA06A|1555 C #FFB990|6017 C #FB914A|7410 C #FEAD77|1495 C #FF8F1C|3588 C #FF9425|714 C #FDAA63|713 C #FDBE87|4009 C #F19C49|712 C #FCC89B|1485 C #FFAE62|2016 C #FFB673|2013 C #FF9800|157 C #ECA154|1375 C #FF9E1B|150 C #FFB25B|2011 C #ED9B33|149 C #FFC27B|471 C #B86125',
+Yellows:'Yellow C #FEDD00|116 C #FFCD00|123 C #FFC72C|Yellow 012 C #FFD700|109 C #FFD100|102 C #FCE300|7508 C #E1B87F|1355 C #FFC56E|130 C #F2A900|4008 C #F4AF23|1345 C #FDD086|7549 C #FFB600|1235 C #FFB81C|136 C #FFBF3F|2007 C #E0A526|143 C #F1B434|135 C #FFC658|124 C #EAAA00|7409 C #F0B323|3514 C #F6B700|142 C #F1BE48|1225 C #FFC845|134 C #FDD26E|2005 C #FED880|7408 C #F6BE00|141 C #F2C75C|7548 C #FFC600|110 C #DAAA00|122 C #FED141|1215 C #FBD872',
+Greens:'Green C #00AB84|355 C #009739|376 C #84BD00|354 C #00B140|356 C #007A33|347 C #009A44|2272 C #009A17|585 C #DBDE70|386 C #E9EC6B|7744 C #BABC16|584 C #D2D755|379 C #E2E868|387 C #E3E935|388 C #E0E722|380 C #DBE442|583 C #B7BF10|390 C #B5BD00|381 C #CEDC00|2295 C #E0EC89|389 C #D0DF00|382 C #C4D600|6192 C #D2E177|6193 C #C6D843|2296 C #D6E865|6194 C #B5C900|2281 C #D9EA9A|2289 C #C5D97A|2297 C #C0DF16|2300 C #A9C23F|372 C #D4EC8E|321 C #008C95',
+Blues:'Process Blue C #0085CA|Reflex Blue C #001489|Dark Blue C #00249C|286 C #0032A0|2728 C #0047BB|300 C #005EB8|2995 C #00A9E0|297 C #71C5E8|290 C #B9D9EB|2905 C #8DC8E8|291 C #9BCBEB|3577 C #8ABADD|2141 C #8BBEE8|283 C #92C1E9|277 C #ABCAE9|278 C #8BB8E8|2717 C #A7C6ED|2128 C #98B6E4|2122 C #9BAEE4|2716 C #9FAEE5|2113 C #A5B0E3|2130 C #5576D1|543 C #A4C8E1|544 C #BDD6E6|644 C #9BB8D3|651 C #A7BCD6|536 C #A2B2C8|2707 C #C3D7EE',
+Purples:'Purple C #BB29BB|Medium Purple C #4E008E|2685 C #330072|2577 C #A77BCA|268 C #582C83|269 C #512D6D|Purple V2 C #B041B1|Violet C #440099|Violet V2 C #3D0385|2092 C #B8ACD6|2635 C #C5B4E3|264 C #C1A7E2|2071 C #C7B2DE|263 C #D7C6E6|2567 C #C1A0DA|529 C #CAA2DD|530 C #D7B9E4|2563 C #CBA3D8|2562 C #D7A9E3|7438 C #D59ED7|251 C #DD9CDF|2065 C #DEA8DD|250 C #E7BAE4|4122 C #776CB1|2101 C #8A75D1|2095 C #7965B2|7676 C #7566A0|2089 C #7248BD',
+Pinks:'Rhodamine Red C #E10098|Pink C #D62598|219 C #DA1984|1775 C #FF8DA1|701 C #E68699|212 C #F04E98|189 C #F8A3BC|182 C #FABBCB|183 C #FC9BB3|184 C #F65275|706 C #F7CED7|197 C #E89CAE|707 C #F8B5C4|1767 C #FCAFC0|1765 C #FFA3B5|708 C #F891A5|176 C #FFB1BB|6043 C #F3909E|7634 C #C16784|213 C #E31C79|4072 C #DF7A99|6052 C #E76E93|205 C #E0457B',
+Greys:'Cool Gray 1 C #D9D9D6|Cool Gray 2 C #D0D0CE|Cool Gray 3 C #C8C9C7|Cool Gray 4 C #BBBCBC|Cool Gray 5 C #B1B3B3|Cool Gray 6 C #A7A8A9|Cool Gray 7 C #97999B|Cool Gray 8 C #888B8D|Cool Gray 9 C #75787B|Cool Gray 10 C #63666A|Cool Gray 11 C #53565A|Warm Gray 1 C #D7D2CB|Warm Gray 2 C #CBC4BC|Warm Gray 3 C #BFB8AF|Warm Gray 4 C #B6ADA5|Warm Gray 5 C #ACA39A|Warm Gray 6 C #A59C94|Warm Gray 7 C #968C83|Warm Gray 8 C #8C8279|Warm Gray 9 C #83786F|Warm Gray 10 C #796E65|Warm Gray 11 C #6E6259|4292 C #716D6E|4287 C #454142|7541 C #D9E1E2|663 C #E5E1E6'};
+const parse=str=>str.split('|').map(s=>{const i=s.lastIndexOf(' #');return {name:'PANTONE '+s.slice(0,i),hex:s.slice(i+1).toLowerCase()}});
+const ALL=[];for(const f in FAM){FAM[f]=parse(FAM[f]);ALL.push(...FAM[f])}
+const BRIGHTS=['Yellow C','102 C','116 C','123 C','1235 C','Orange 021 C','151 C','1505 C','Bright Red C','Warm Red C','185 C','186 C','1925 C','Rhodamine Red C','Pink C','212 C','Purple C','Medium Purple C','Violet C','2685 C','Reflex Blue C','286 C','2728 C','300 C','Process Blue C','2995 C','297 C','290 C','Green C','354 C','355 C','376 C','382 C','387 C','1345 C','182 C','263 C','Cool Gray 1 C','Cool Gray 11 C'].map(n=>'PANTONE '+n);
+const SETS={brights:'Brights (39)',all:`All Pantone (${ALL.length})`,Reds:'Reds',Oranges:'Oranges',Yellows:'Yellows',Greens:'Greens',Blues:'Blues',Purples:'Purples',Pinks:'Pinks',Greys:'Cool and warm greys',custom:'My swatches only'};
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const hex2=v=>Math.round(clamp(v,0,255)).toString(16).padStart(2,'0');
+const toHex=c=>'#'+hex2(c[0])+hex2(c[1])+hex2(c[2]);
+const fromHex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+function lab(c){
+  const f=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)};
+  const r=f(c[0]),g=f(c[1]),b=f(c[2]);
+  let x=(r*.4124+g*.3576+b*.1805)/.95047,y=r*.2126+g*.7152+b*.0722,z=(r*.0193+g*.1192+b*.9505)/1.08883;
+  const t=v=>v>.008856?Math.cbrt(v):7.787*v+16/116;x=t(x);y=t(y);z=t(z);
+  return [116*y-16,500*(x-y),200*(y-z)];
+}
+const dE=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+function hsl(h,s,l){h=((h%360)+360)%360/360;const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q;
+  const k=t=>{t=(t+1)%1;return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p};return [k(h+1/3)*255,k(h)*255,k(h-1/3)*255]}
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
+function boxBlur(a,w,h,r){
+  if(r<1)return;const t=new Float32Array(a.length),n=2*r+1;
+  for(let y=0;y<h;y++){const o=y*w;let s=0;for(let x=-r-1;x<r;x++)s+=a[o+clamp(x,0,w-1)];
+    for(let x=0;x<w;x++){s+=a[o+Math.min(w-1,x+r)]-a[o+Math.max(0,x-r-1)];t[o+x]=s/n}}
+  for(let x=0;x<w;x++){let s=0;for(let y=-r-1;y<r;y++)s+=t[clamp(y,0,h-1)*w+x];
+    for(let y=0;y<h;y++){s+=t[Math.min(h-1,y+r)*w+x]-t[Math.max(0,y-r-1)*w+x];a[y*w+x]=s/n}}
+}
+function sobel(a,w,h){
+  const m=new Float32Array(w*h);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;
+    const gx=a[i-w+1]+2*a[i+1]+a[i+w+1]-a[i-w-1]-2*a[i-1]-a[i+w-1],gy=a[i+w-1]+2*a[i+w]+a[i+w+1]-a[i-w-1]-2*a[i-w]-a[i-w+1];m[i]=Math.hypot(gx,gy)}
+  const s=[];for(let i=0;i<m.length;i+=Math.max(1,(m.length/4000)|0))s.push(m[i]);s.sort((p,q)=>p-q);const p=s[Math.floor(s.length*.97)]||1;
+  for(let i=0;i<m.length;i++)m[i]=Math.min(1,m[i]/(p||1));return m;
+}
+
+/* ---------- pixel scans over a triangle / convex polygon (pixel centres inside) ---------- */
+function forTri(W,H,ax,ay,bx,by,cx,cy,f){
+  const d=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);if(Math.abs(d)<1e-9)return;
+  const x0=Math.max(0,Math.floor(Math.min(ax,bx,cx))),x1=Math.min(W-1,Math.ceil(Math.max(ax,bx,cx))),y0=Math.max(0,Math.floor(Math.min(ay,by,cy))),y1=Math.min(H-1,Math.ceil(Math.max(ay,by,cy)));
+  for(let y=y0;y<=y1;y++){const py=y+.5;for(let x=x0;x<=x1;x++){const px=x+.5,w0=((bx-px)*(cy-py)-(by-py)*(cx-px))/d,w1=((cx-px)*(ay-py)-(cy-py)*(ax-px))/d;if(w0>=0&&w1>=0&&w0+w1<=1)f(y*W+x)}}
+}
+/* mean colour + squared error of the photo under a triangle or convex polygon */
+function stats(a,pts,robust){
+  const {W,H,R,G,B,L}=a;let n=0,r=0,g=0,b=0,l=0,ss=0;const px=[];
+  const f=q=>{const R0=R[q],G0=G[q],B0=B[q];n++;r+=R0;g+=G0;b+=B0;l+=L[q];ss+=R0*R0+G0*G0+B0*B0;if(robust)px.push(q)};
+  for(let i=2;i<pts.length/2;i++)forTri(W,H,pts[0],pts[1],pts[i*2-2],pts[i*2-1],pts[i*2],pts[i*2+1],f);
+  if(!n)return null;
+  let c=[r/n,g/n,b/n,l/n];
+  if(robust&&n>3){/* dominant colour: re-weight away from pixels unlike the current estimate (two passes) */
+    for(let it=0;it<3;it++){let w=0,cr=0,cg=0,cb=0,cl=0;for(const q of px){const d=(R[q]-c[0])**2+(G[q]-c[1])**2+(B[q]-c[2])**2,k=1/(1+d/900);w+=k;cr+=R[q]*k;cg+=G[q]*k;cb+=B[q]*k;cl+=L[q]*k}c=[cr/w,cg/w,cb/w,cl/w]}}
+  const sse=Math.max(0,ss-2*(c[0]*r+c[1]*g+c[2]*b)+n*(c[0]**2+c[1]**2+c[2]**2));
+  return {col:c,n,sse,s:[r,g,b],ss};
+}
+
+/* ---------- Delaunay (Bowyer–Watson, sweeping completed triangles) ---------- */
+function delaunay(X,Y){
+  const n=X.length,ord=[...Array(n).keys()].sort((a,b)=>X[a]-X[b]);
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<n;i++){x0=Math.min(x0,X[i]);x1=Math.max(x1,X[i]);y0=Math.min(y0,Y[i]);y1=Math.max(y1,Y[i])}
+  const d=Math.max(x1-x0,y1-y0)||1,mx=(x0+x1)/2,my=(y0+y1)/2;
+  const PX=Float64Array.from([...X,mx-20*d,mx,mx+20*d]),PY=Float64Array.from([...Y,my-d,my+20*d,my-d]);
+  const circ=(a,b,c)=>{const ax=PX[a],ay=PY[a],bx=PX[b],by=PY[b],cx=PX[c],cy=PY[c],D=2*(ax*(by-cy)+bx*(cy-ay)+cx*(ay-by));
+    if(Math.abs(D)<1e-12)return {a,b,c,cx:(ax+bx+cx)/3,cy:(ay+by+cy)/3,r2:1e30};
+    const a2=ax*ax+ay*ay,b2=bx*bx+by*by,c2=cx*cx+cy*cy,ux=(a2*(by-cy)+b2*(cy-ay)+c2*(ay-by))/D,uy=(a2*(cx-bx)+b2*(ax-cx)+c2*(bx-ax))/D;
+    return {a,b,c,cx:ux,cy:uy,r2:(ax-ux)**2+(ay-uy)**2}};
+  let open=[circ(n,n+1,n+2)];const closed=[],M=n+3;
+  for(const i of ord){
+    const x=PX[i],y=PY[i],edges=[];
+    for(let j=open.length-1;j>=0;j--){
+      const t=open[j],dx=x-t.cx;
+      if(dx>0&&dx*dx>t.r2){closed.push(t);open[j]=open[open.length-1];open.pop();continue}
+      const dy=y-t.cy;if(dx*dx+dy*dy>t.r2)continue;
+      edges.push(t.a,t.b,t.b,t.c,t.c,t.a);open[j]=open[open.length-1];open.pop();
+    }
+    const cnt=new Map();
+    for(let k=0;k<edges.length;k+=2){const a=edges[k],b=edges[k+1],key=a<b?a*M+b:b*M+a;cnt.set(key,(cnt.get(key)||0)+1)}
+    for(let k=0;k<edges.length;k+=2){const a=edges[k],b=edges[k+1],key=a<b?a*M+b:b*M+a;if(cnt.get(key)===1)open.push(circ(a,b,i))}
+  }
+  const out=[];
+  for(const t of closed.concat(open)){if(t.a>=n||t.b>=n||t.c>=n)continue;
+    let {a,b,c}=t;if((X[b]-X[a])*(Y[c]-Y[a])-(Y[b]-Y[a])*(X[c]-X[a])<0){const s=b;b=c;c=s}out.push(a,b,c)}
+  return Int32Array.from(out);
+}
+
+/* ---------- state ---------- */
+const st={shape:'shard',hsrc:'lum',csrc:'rainbow',cout:'exact',view:'split',pmsSet:'brights',seed:7};
+let Km=null,src=null,srcW=0,srcH=0,srcName='facet',hmap=null,custom=[],off=new Set(),A=null,B=null,C=null,svgText='',timer=0,split=50,dl=null;
+const NUM=['count','refine','edgeF','heightF','snapE','jitter','mergeT','mergeN','hblur','relief','lightA','lightE','shade','sparkle','hue0','hueSpan','sat','lumMix','inks','levels','bgTol','gap','res','depthCut','edgeSp','stlZ','stlBase','mfN'];
+const CHK=['hinv','bgRemove','bgInner','seam'];
+const P=()=>{const o={};NUM.forEach(k=>o[k]=+$(k).value);CHK.forEach(k=>o[k]=$(k).checked);o.rbDir=$('rbDir').value;o.cutSrc=$('cutSrc').value;o.bgFill=$('bgFill').value;o.gapCol=$('gapCol').value;return o};
+const fmt={count:v=>v,refine:v=>+v?Math.round(v*100)+'%':'Off',edgeF:v=>Math.round(v*100)+'%',heightF:v=>Math.round(v*100)+'%',snapE:v=>Math.round(v*100)+'%',jitter:v=>Math.round(v*100)+'%',mergeT:v=>+v?v:'Off',mergeN:v=>v,
+  hblur:v=>+v?v+' px':'Off',relief:v=>(+v).toFixed(2),lightA:v=>v+'° ('+['right','top right','top','top left','left','bottom left','bottom','bottom right'][Math.round(((+v%360)+360)%360/45)%8]+')',lightE:v=>v+'°',shade:v=>+v?Math.round(v*100)+'%':'Off',sparkle:v=>+v?Math.round(v*100)+'%':'Off',hue0:v=>v+'°',hueSpan:v=>(v>0?'+':'')+v+'°',sat:v=>v+'%',
+  lumMix:v=>Math.round(v*100)+'%',inks:v=>+v?v:'No limit',levels:v=>+v?v:'Smooth',bgTol:v=>v,depthCut:v=>Math.round(v*100)+'%',mfN:v=>v,stlZ:v=>(+v).toFixed(1)+' mm',stlBase:v=>(+v).toFixed(1)+' mm',edgeSp:v=>v<.35?'Fine':v<.7?'Medium':'Coarse',gap:v=>+v?v+' px':'Off',res:v=>v+' px'};
+const msg=t=>{$('msg').textContent=t};
+
+/* ---------- stage A: analyse photo and height ---------- */
+function analyse(p){
+  const sc=Math.min(1,p.res/Math.max(srcW,srcH)),W=Math.max(8,Math.round(srcW*sc)),H=Math.max(8,Math.round(srcH*sc)),N=W*H;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
+  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.imageSmoothingQuality='high';g.drawImage(src,0,0,W,H);
+  const d=g.getImageData(0,0,W,H).data,R=new Float32Array(N),G=new Float32Array(N),Bl=new Float32Array(N),L=new Float32Array(N);
+  for(let q=0,i=0;q<N;q++,i+=4){R[q]=d[i];G[q]=d[i+1];Bl[q]=d[i+2];L[q]=(.299*d[i]+.587*d[i+1]+.114*d[i+2])/255}
+  const o=$('orig');o.width=W;o.height=H;o.getContext('2d').drawImage(c,0,0);
+  const Ls=L.slice();boxBlur(Ls,W,H,1);const E=sobel(Ls,W,H);
+  [R,G,Bl].forEach(a=>boxBlur(a,W,H,1));
+  let Hm;
+  if(st.hsrc==='map'&&hmap){Hm=sampleDepth(hmap,W,H,false)}
+  else Hm=L.slice();
+  if(p.hinv)for(let q=0;q<N;q++)Hm[q]=1-Hm[q];
+  const Hraw=st.hsrc==='map'&&hmap?Hm.slice():null;
+  const hb=Math.round(p.hblur*W/900);if(hb>0){boxBlur(Hm,W,H,hb);boxBlur(Hm,W,H,hb)}
+  const Gh=sobel(Hm,W,H);
+  /* background: median of the border */
+  const br=[],bg=[],bb=[];const push=q=>{br.push(R[q]);bg.push(G[q]);bb.push(Bl[q])};
+  for(let x=0;x<W;x++){push(x);push((H-1)*W+x)}for(let y=0;y<H;y++){push(y*W);push(y*W+W-1)}
+  const med=a=>{a.sort((p,q)=>p-q);return a[a.length>>1]};
+  const bgc=[med(br),med(bg),med(bb)];
+  return {W,H,N,sc,R,G,B:Bl,L,E,Hm,Gh,Hraw,bgc,bgLab:lab(bgc)};
+}
+
+/* ---------- subject outline: a pixel mask (1 = subject) from background colour or depth ---------- */
+const LIN=new Float32Array(256);for(let v=0;v<256;v++){const c=v/255;LIN[v]=c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4)}
+function cutMask(p,a){
+  if(!p.bgRemove)return null;
+  const {W,H,N}=a,bgp=new Uint8Array(N),depth=p.cutSrc==='depth'&&a.Hraw;
+  if(p.cutSrc==='depth'&&!a.Hraw)msg('Load a depth map under “Height and light” to cut out by depth. Using the background colour for now.');
+  if(depth)for(let q=0;q<N;q++)bgp[q]=a.Hraw[q]<p.depthCut?1:0;
+  else{const t=v=>v>.008856?Math.cbrt(v):7.787*v+16/116,[L0,A0,B0]=a.bgLab,tol2=p.bgTol*p.bgTol;
+    for(let q=0;q<N;q++){const r=LIN[a.R[q]|0],g=LIN[a.G[q]|0],b=LIN[a.B[q]|0],x=t((r*.4124+g*.3576+b*.1805)/.95047),y=t(r*.2126+g*.7152+b*.0722),z=t((r*.0193+g*.1192+b*.9505)/1.08883);
+      const dl=116*y-16-L0,da=500*(x-y)-A0,db=200*(y-z)-B0;bgp[q]=dl*dl+da*da+db*db<tol2?1:0}}
+  const M=new Uint8Array(N).fill(1);
+  if(depth||p.bgInner){for(let q=0;q<N;q++)if(bgp[q])M[q]=0}
+  else{const stk=[];const seed=q=>{if(bgp[q]&&M[q]){M[q]=0;stk.push(q)}};
+    for(let x=0;x<W;x++){seed(x);seed((H-1)*W+x)}for(let y=0;y<H;y++){seed(y*W);seed(y*W+W-1)}
+    while(stk.length){const q=stk.pop(),x=q%W;if(x>0)seed(q-1);if(x<W-1)seed(q+1);if(q>=W)seed(q-W);if(q+W<N)seed(q+W)}}
+  const F=new Float32Array(N);for(let q=0;q<N;q++)F[q]=M[q];boxBlur(F,W,H,2);
+  let z=0;for(let q=0;q<N;q++){M[q]=F[q]>=.5?1:0;if(!M[q])z++}
+  if(z===0)return null;
+  if(z===N){msg('The cut-out removed everything. Lower the tolerance or depth cut-off.');return null}
+  return {M,F};
+}
+
+/* ---------- stage B: adaptive points (quadtree on an importance map) + triangulation ---------- */
+function points(p,a,K){
+  if(st.shape==='crystal')p={...p,refine:0};
+  const {W,H,E,Gh}=a,W1=W+1,S=new Float64Array(W1*(H+1));
+  for(let y=0;y<H;y++){let row=0;for(let x=0;x<W;x++){const q=y*W+x;row+=1+8*(p.edgeF*E[q]+p.heightF*Gh[q]);S[(y+1)*W1+x+1]=S[y*W1+x+1]+row}}
+  const sum=(x0,y0,x1,y1)=>S[y1*W1+x1]-S[y0*W1+x1]-S[y1*W1+x0]+S[y0*W1+x0];
+  const c0=Math.max(16,Math.ceil(Math.sqrt(W*H/12))),roots=[];
+  for(let y=0;y<H;y+=c0)for(let x=0;x<W;x+=c0)roots.push([x,y,Math.min(W,x+c0),Math.min(H,y+c0)]);
+  const leaves=(T,out)=>{let n=0;const stk=roots.slice();
+    while(stk.length){const c=stk.pop(),[x0,y0,x1,y1]=c;
+      if(sum(x0,y0,x1,y1)>T&&x1-x0>=4&&y1-y0>=4){const mx=(x0+x1)>>1,my=(y0+y1)>>1;stk.push([x0,y0,mx,my],[mx,y0,x1,my],[x0,my,mx,y1],[mx,my,x1,y1])}
+      else{n++;if(out)out.push(c)}}
+    return n};
+  const target=Math.max(20,Math.round(p.count/2)),tq=Math.max(20,Math.round(target*(1-.75*p.refine))),tot=sum(0,0,W,H);
+  let lo=Math.log(tot/(tq*40)),hi=Math.log(tot);
+  for(let k=0;k<26;k++){const m=(lo+hi)/2;leaves(Math.exp(m))>tq?lo=m:hi=m}
+  const cells=[];leaves(Math.exp(hi),cells);
+  const r=rng(st.seed*9973+17),X=[],Y=[];
+  for(const [x0,y0,x1,y1] of cells){
+    const w=x1-x0,h=y1-y0,jx=x0+w/2+(r()-.5)*w*p.jitter*.9,jy=y0+h/2+(r()-.5)*h*p.jitter*.9;
+    let bx=jx,by=jy;
+    if(p.snapE>0){let best=-1;for(let k=0;k<8;k++){const cx=x0+r()*w,cy=y0+r()*h,e=E[clamp(cy|0,0,H-1)*W+clamp(cx|0,0,W-1)];
+      const sc=p.snapE*e-(1-p.snapE)*Math.hypot(cx-jx,cy-jy)/Math.max(w,h);if(sc>best){best=sc;bx=cx;by=cy}}
+      if(best<.08*p.snapE){bx=jx;by=jy}}
+    X.push(clamp(bx,.5,W-.5));Y.push(clamp(by,.5,H-.5));
+  }
+  const sp=Math.sqrt(W*H/target);
+  if(K){
+    /* evenly spaced points along the outline; for crystals, mirrored pairs so cell borders land on the outline */
+    const d=sp*p.edgeSp,cs=d,gw=Math.ceil(W/cs)+2,grid=new Map();
+    const near=(x,y,rr)=>{const gx=Math.floor(x/cs),gy=Math.floor(y/cs);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const arr=grid.get((gy+dy)*gw+gx+dx);if(arr)for(let k=0;k<arr.length;k+=2)if((arr[k]-x)**2+(arr[k+1]-y)**2<rr*rr)return true}return false};
+    const cp=[],M=K.M,F=K.F;
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const q=y*W+x;if(!M[q])continue;
+      if((x>0&&!M[q-1])||(x<W-1&&!M[q+1])||(y>0&&!M[q-W])||(y<H-1&&!M[q+W])){const px=x+.5,py=y+.5;if(!near(px,py,d)){const key=Math.floor(py/cs)*gw+Math.floor(px/cs);if(!grid.has(key))grid.set(key,[]);grid.get(key).push(px,py);cp.push(q)}}}
+    for(let i=X.length-1;i>=0;i--)if(near(X[i],Y[i],d*.6)){X.splice(i,1);Y.splice(i,1)}
+    for(const q of cp){const x=q%W,y=(q/W)|0,px=x+.5,py=y+.5;
+      if(st.shape==='crystal'){let gx=F[q+(x<W-1?1:0)]-F[q-(x>0?1:0)],gy=F[q+(y<H-1?W:0)]-F[q-(y>0?W:0)];const g=Math.hypot(gx,gy)||1;gx/=g;gy/=g;
+        X.push(clamp(px+gx*d*.45,.1,W-.1),clamp(px-gx*d*.45,-W,2*W));Y.push(clamp(py+gy*d*.45,.1,H-.1),clamp(py-gy*d*.45,-H,2*H))}
+      else{X.push(px);Y.push(py)}}
+  }
+  const edge=(len,f)=>{const n=Math.max(1,Math.round(len/sp));for(let i=0;i<=n;i++)f(i/n*len,r()-.5)};
+  edge(W,(t,j)=>{X.push(t);Y.push(0);X.push(t);Y.push(H)});edge(H,(t,j)=>{if(t>0&&t<H){X.push(0);Y.push(t);X.push(W);Y.push(t)}});
+  /* detail matching: add corners inside the facets whose single colour fits the photo worst */
+  const addN=Math.max(0,target-cells.length);
+  if(p.refine>0&&addN>0){
+    for(let i=0;i<X.length;i++){X[i]+=(r()-.5)*1e-3;Y[i]+=(r()-.5)*1e-3}
+    const {R,G,B}=a,M=K?K.M:null,rounds=10;let added=0;
+    for(let round=0;round<rounds&&added<addN;round++){
+      const T=delaunay(X,Y),nt=T.length/3,err=new Float64Array(nt),info=[];
+      for(let t=0;t<nt;t++){const i0=T[t*3],i1=T[t*3+1],i2=T[t*3+2],gx=(X[i0]+X[i1]+X[i2])/3,gy=(Y[i0]+Y[i1]+Y[i2])/3;
+        if(gx<0||gy<0||gx>=W||gy>=H||(M&&!M[(gy|0)*W+(gx|0)]))continue;
+        const s2=stats(a,[X[i0],Y[i0],X[i1],Y[i1],X[i2],Y[i2]]);if(!s2||s2.n<6)continue;err[t]=s2.sse;info[t]=s2}
+      const want=Math.ceil((addN-added)/Math.max(1,rounds-2-round)),order=[...err.keys()].filter(t=>err[t]>0).sort((u,v)=>err[v]-err[u]).slice(0,want);
+      for(const t of order){
+        const s2=info[t];if(s2.sse/s2.n<12)break;
+        const i0=T[t*3],i1=T[t*3+1],i2=T[t*3+2],mr=s2.col[0],mg=s2.col[1],mb=s2.col[2],E=a.E;
+        /* candidate corners: most different pixel, strongest edge, edge x difference, centre of the odd-coloured pixels */
+        let qd=-1,vd=-1,qe=-1,ve=-1,qx=-1,vx=-1,sw=0,swx=0,swy=0;
+        forTri(W,H,X[i0],Y[i0],X[i1],Y[i1],X[i2],Y[i2],q=>{if(M&&!M[q])return;const cx=q%W+.5,cy=((q/W)|0)+.5;
+          if(Math.min((X[i0]-cx)**2+(Y[i0]-cy)**2,(X[i1]-cx)**2+(Y[i1]-cy)**2,(X[i2]-cx)**2+(Y[i2]-cy)**2)<4)return;
+          const d=(R[q]-mr)**2+(G[q]-mg)**2+(B[q]-mb)**2,e=E[q];
+          if(d>vd){vd=d;qd=q}if(e>ve){ve=e;qe=q}if(d*e>vx){vx=d*e;qx=q}if(d>s2.sse/s2.n){sw+=d;swx+=cx*d;swy+=cy*d}});
+        const cand=[];for(const q of [qd,qe,qx])if(q>=0)cand.push([q%W+.5,((q/W)|0)+.5]);if(sw>0)cand.push([swx/sw,swy/sw]);
+        let best=null,bs=s2.sse*.98;
+        for(const [cx,cy] of cand){const A=[X[i0],Y[i0],X[i1],Y[i1],X[i2],Y[i2]];let tot=0;
+          for(let k=0;k<3;k++){const P2=A.slice();P2[k*2]=cx;P2[k*2+1]=cy;const z=stats(a,P2);if(z)tot+=z.sse}
+          if(tot<bs){bs=tot;best=[cx,cy]}}
+        if(!best)continue;const px=best[0],py=best[1];
+        X.push(px+(r()-.5)*1e-3);Y.push(py+(r()-.5)*1e-3);added++;
+      }
+    }
+  }
+  const inner=X.length;
+  const m=sp*1.5;edge(W+2*m,t=>{X.push(t-m);Y.push(-m);X.push(t-m);Y.push(H+m)});edge(H,t=>{X.push(-m);Y.push(t);X.push(W+m);Y.push(t)});
+  for(let i=0;i<X.length;i++){X[i]+=(r()-.5)*1e-3;Y[i]+=(r()-.5)*1e-3}
+  return {X:Float64Array.from(X),Y:Float64Array.from(Y),inner,T:delaunay(X,Y)};
+}
+
+/* ---------- stage C: panels, colour, shading ---------- */
+function palette(){
+  const pool=st.pmsSet==='all'?ALL:st.pmsSet==='brights'?ALL.filter(s=>BRIGHTS.includes(s.name)):st.pmsSet==='custom'?[]:FAM[st.pmsSet]||[];
+  return pool.concat(custom);
+}
+function panels(p,a,b,K){
+  const {W,H,R,G,B,L,Hm}=a,{X,Y,T,inner}=b;
+  const az=p.lightA*Math.PI/180,el=p.lightE*Math.PI/180,Lx=Math.cos(az)*Math.cos(el),Ly=-Math.sin(az)*Math.cos(el),Lz=Math.sin(el),Z=p.relief*Math.min(W,H)*.09,spark=rng(st.seed*31+5);
+  const inM=(x,y)=>K?K.M[clamp(Math.floor(y),0,H-1)*W+clamp(Math.floor(x),0,W-1)]:1;
+  const hAt=(x,y)=>Hm[clamp(Math.round(y),0,H-1)*W+clamp(Math.round(x),0,W-1)];
+  const sample=(xs,ys)=>{let r=0,g=0,bb=0,l=0;for(let k=0;k<xs.length;k++){const q=clamp(Math.round(ys[k]),0,H-1)*W+clamp(Math.round(xs[k]),0,W-1);r+=R[q];g+=G[q];bb+=B[q];l+=L[q]}const n=xs.length;return [r/n,g/n,bb/n,l/n]};
+  const shadeOf=(nx,ny,nz)=>{const k=Math.hypot(nx,ny,nz)||1;return clamp(1+p.shade*((nx*Lx+ny*Ly+nz*Lz)/k-Lz)*1.3,1-.5*Math.min(1,p.shade),1+.8*Math.min(1,p.shade))+(spark()-.5)*p.sparkle*.5};
+  let bx0=0,by0=0,bx1=W,by1=H,cx=W/2,cy=H/2,rmax=Math.hypot(cx,cy);
+  const colourOf=(rgb,lum,x,y,f)=>{
+    let c;
+    if(st.csrc==='rainbow'){const u=clamp((x-bx0)/(bx1-bx0||1),0,1),v=clamp((y-by0)/(by1-by0||1),0,1),t=p.rbDir==='lr'?u:p.rbDir==='tb'?v:p.rbDir==='diag'?(u+v)/2:clamp(Math.hypot(x-cx,y-cy)/rmax,0,1);
+      c=hsl(p.hue0+p.hueSpan*t,p.sat/100,clamp(.5+(lum-.5)*p.lumMix,.12,.92))}
+    else c=rgb.slice(0,3);
+    f=clamp(f,.3,2);
+    return c.map(v=>f>=1?v+(255-v)*(f-1)*.75:v*f);
+  };
+  /* panels as polygons in working-pixel space */
+  let list=[];
+  if(st.shape==='crystal'){
+    const inc=Array.from({length:inner},()=>[]),cc=[];
+    for(let t=0;t<T.length;t+=3){const a0=T[t],b0=T[t+1],c0=T[t+2];
+      const ax=X[a0],ay=Y[a0],bx=X[b0],by=Y[b0],qx=X[c0],qy=Y[c0],D=2*(ax*(by-qy)+bx*(qy-ay)+qx*(ay-by));
+      const a2=ax*ax+ay*ay,b2=bx*bx+by*by,c2=qx*qx+qy*qy;cc.push((a2*(by-qy)+b2*(qy-ay)+c2*(ay-by))/D,(a2*(qx-bx)+b2*(ax-qx)+c2*(bx-ax))/D);
+      for(const v of [a0,b0,c0])if(v<inner)inc[v].push(t/3)}
+    const nb=Array.from({length:inner},()=>new Set());
+    for(let t=0;t<T.length;t+=3)for(let k=0;k<3;k++){const u=T[t+k],v=T[t+(k+1)%3];if(u<inner&&v<inner){nb[u].add(v);nb[v].add(u)}}
+    for(let i=0;i<inner;i++){
+      const sx=X[i],sy=Y[i];let poly=inc[i].map(t=>[cc[t*2],cc[t*2+1]]).sort((u,v)=>Math.atan2(u[1]-sy,u[0]-sx)-Math.atan2(v[1]-sy,v[0]-sx));
+      poly=clipRect(poly,W,H);if(poly.length<3)continue;
+      let ar=0,gx=0,gy=0;for(let k=0;k<poly.length;k++){const [x0,y0]=poly[k],[x1,y1]=poly[(k+1)%poly.length],cr=x0*y1-x1*y0;ar+=cr;gx+=(x0+x1)*cr;gy+=(y0+y1)*cr}
+      ar/=2;if(Math.abs(ar)<.5)continue;gx/=6*ar;gy/=6*ar;
+      const xs=[gx,sx],ys=[gy,sy];for(const [vx,vy] of poly){xs.push((vx+gx)/2);ys.push((vy+gy)/2)}
+      const fl=poly.flat(),stc=stats(a,fl,true),col=stc?stc.col:sample(xs,ys),rr=Math.sqrt(Math.abs(ar))/2+1,hx=(hAt(gx+rr,gy)-hAt(gx-rr,gy))/(2*rr)*Z,hy=(hAt(gx,gy+rr)-hAt(gx,gy-rr))/(2*rr)*Z;
+      list.push({id:i,inside:inM(sx,sy),st:stc,pts:fl,area:Math.abs(ar),src:col,f:shadeOf(-hx,-hy,1),cx:gx,cy:gy,nb:nb[i],border:poly.some(([x,y])=>x<1||y<1||x>W-1||y>H-1)});
+    }
+    const map=new Map(list.map((q,k)=>[q.id,k]));list.forEach(q=>q.nb=[...q.nb].map(v=>map.get(v)).filter(v=>v!==undefined));
+  }else{
+    const em=new Map(),M=X.length;
+    for(let t=0;t<T.length;t+=3){
+      const i0=T[t],i1=T[t+1],i2=T[t+2],ax=X[i0],ay=Y[i0],bx=X[i1],by=Y[i1],qx=X[i2],qy=Y[i2];
+      const gx=(ax+bx+qx)/3,gy=(ay+by+qy)/3;if(gx<0||gy<0||gx>W||gy>H)continue;
+      const k=list.length;
+      const sx=[gx,(2*ax+bx+qx)/4,(ax+2*bx+qx)/4,(ax+bx+2*qx)/4],sy=[gy,(2*ay+by+qy)/4,(ay+2*by+qy)/4,(ay+by+2*qy)/4],stc=stats(a,[ax,ay,bx,by,qx,qy],true),col=stc?stc.col:sample(sx,sy);
+      let ins=0;for(let k2=0;k2<4;k2++)ins+=inM(sx[k2],sy[k2]);
+      const za=hAt(ax,ay)*Z,zb=hAt(bx,by)*Z,zc=hAt(qx,qy)*Z,ux=bx-ax,uy=by-ay,uz=zb-za,vx=qx-ax,vy=qy-ay,vz=zc-za;
+      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nz<0){nx=-nx;ny=-ny;nz=-nz}
+      list.push({id:k,st:stc,inside:ins>=3||(ins===2&&inM(gx,gy))?1:0,v:[i0,i1,i2],pts:[ax,ay,bx,by,qx,qy],area:Math.abs(ux*vy-uy*vx)/2,src:col,f:shadeOf(nx,ny,nz),cx:gx,cy:gy,nb:[],border:[ax,bx,qx].some(v=>v<1||v>W-1)||[ay,by,qy].some(v=>v<1||v>H-1)});
+      for(let e=0;e<3;e++){const u=[i0,i1,i2][e],v=[i0,i1,i2][(e+1)%3],key=u<v?u*M+v:v*M+u,o=em.get(key);if(o===undefined)em.set(key,k);else{list[o].nb.push(k);list[k].nb.push(o)}}
+    }
+  }
+  /* cut-out: keep panels that sit inside the subject outline */
+  const keep=new Uint8Array(list.length).fill(1);
+  if(K)list.forEach((x,k)=>{keep[k]=x.inside});
+  /* the rainbow spans the subject (what's left after background removal), not the whole frame */
+  {let a0=1e9,b0=1e9,a1=-1e9,b1=-1e9;list.forEach((x,k)=>{if(!keep[k])return;a0=Math.min(a0,x.cx);a1=Math.max(a1,x.cx);b0=Math.min(b0,x.cy);b1=Math.max(b1,x.cy)});
+   if(a1>a0){bx0=a0;bx1=a1;by0=b0;by1=b1;cx=(a0+a1)/2;cy=(b0+b1)/2;rmax=Math.hypot(a1-a0,b1-b0)/2}}
+  /* colour every kept panel */
+  for(let k=0;k<list.length;k++){const x=list[k];if(keep[k])x.col=colourOf(x.src,x.src[3],x.cx,x.cy,x.f)}
+  /* snap to Pantone or grey */
+  const used=new Map();
+  const snapAll=pal=>{const labs=pal.map(s=>lab(fromHex(s.hex)));used.clear();
+    for(let k=0;k<list.length;k++){if(!keep[k])continue;const x=list[k],lb=lab(x.col);let bi=0,bd=1e9;for(let j=0;j<pal.length;j++){const e=dE(lb,labs[j]);if(e<bd){bd=e;bi=j}}
+      x.sw=pal[bi];x.col=fromHex(pal[bi].hex);used.set(pal[bi].name,(used.get(pal[bi].name)||0)+x.area)}};
+  let pal=null;
+  if(st.cout==='pms'){
+    pal=palette().filter(s=>!off.has(s.name));
+    if(!pal.length){msg('No swatches switched on. Showing exact colours instead.');pal=null}
+    else{const raw=list.map(x=>x.col&&x.col.slice());snapAll(pal);
+      if(p.inks>0&&used.size>p.inks){const top=[...used].sort((u,v)=>v[1]-u[1]).slice(0,p.inks).map(u=>u[0]);pal=pal.filter(s=>top.includes(s.name));list.forEach((x,k)=>{if(raw[k])x.col=raw[k]});snapAll(pal)}}
+  }else if(st.cout==='grey'){
+    for(let k=0;k<list.length;k++){if(!keep[k])continue;const x=list[k];let gv=(.299*x.col[0]+.587*x.col[1]+.114*x.col[2])/255;
+      if(p.levels>=2){const i=Math.round(gv*(p.levels-1));gv=i/(p.levels-1);x.sw={name:`Grey ${i+1} of ${p.levels}`,hex:toHex([gv*255,gv*255,gv*255])}}
+      x.col=[gv*255,gv*255,gv*255];if(x.sw)used.set(x.sw.name,(used.get(x.sw.name)||0)+x.area)}
+  }
+  /* shards: merge similar neighbouring triangles */
+  let out=[];
+  if(st.shape==='shard'&&p.mergeT>0){
+    const par=list.map((_,k)=>k),size=list.map(()=>1),find=k=>{while(par[k]!==k){par[k]=par[par[k]];k=par[k]}return k};
+    const pairs=[];list.forEach((x,k)=>{if(!keep[k])return;x.lb=lab(x.col);for(const n of x.nb)if(n>k&&keep[n])pairs.push([k,n])});
+    pairs.forEach(e=>e[2]=dE(list[e[0]].lb,list[e[1]].lb||(list[e[1]].lb=lab(list[e[1]].col))));pairs.sort((u,v)=>u[2]-v[2]);
+    for(const [u,v,e] of pairs){if(e>p.mergeT)break;const ru=find(u),rv=find(v);if(ru===rv||size[ru]+size[rv]>p.mergeN)continue;par[rv]=ru;size[ru]+=size[rv]}
+    const groups=new Map();list.forEach((x,k)=>{if(!keep[k])return;const r=find(k);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(x)});
+    for(const g of groups.values()){
+      if(g.length===1){out.push({loops:[g[0].pts],col:g[0].col,sw:g[0].sw,area:g[0].area,st:g[0].st});continue}
+      const ed=new Map();for(const x of g){const v=x.v;for(let e=0;e<3;e++)ed.set(v[e]+','+v[(e+1)%3],[v[e],v[(e+1)%3]])}
+      const nxt=new Map();for(const [k,[u,w]] of ed)if(!ed.has(w+','+u))nxt.set(u,w);
+      const loops=[];while(nxt.size){const s=nxt.keys().next().value;const lp=[];let c=s,guard=0;do{lp.push(X[c],Y[c]);const n=nxt.get(c);nxt.delete(c);c=n;guard++}while(c!==undefined&&c!==s&&guard<500);if(lp.length>=6)loops.push(lp)}
+      let ar=0,best=g[0];const acc=[0,0,0];for(const x of g){ar+=x.area;for(let i=0;i<3;i++)acc[i]+=x.col[i]*x.area;if(x.area>best.area)best=x}
+      const gc=st.cout==='exact'?acc.map(v=>v/ar):best.col;for(const x of g)x.gcol=gc;
+      const sts=g.map(x=>x.st).filter(Boolean),agg=sts.length?{n:0,s:[0,0,0],ss:0}:null;
+      if(agg){for(const q of sts){agg.n+=q.n;agg.ss+=q.ss;for(let i=0;i<3;i++)agg.s[i]+=q.s[i]}agg.sse=Math.max(0,agg.ss-(agg.s[0]**2+agg.s[1]**2+agg.s[2]**2)/agg.n)}
+      out.push({loops,col:gc,sw:best.sw,area:ar,st:agg});
+    }
+  }else list.forEach((x,k)=>{if(keep[k])out.push({loops:[x.pts],col:x.col,sw:x.sw,area:x.area,st:x.st})});
+  /* detail captured: share of the photo's colour variation the flat panels reproduce (like R²) */
+  {let n=0,s0=0,s1=0,s2=0,ss=0,sse=0;for(const q of out)if(q.st){n+=q.st.n;s0+=q.st.s[0];s1+=q.st.s[1];s2+=q.st.s[2];ss+=q.st.ss;sse+=q.st.sse}
+   const sst=ss-(s0*s0+s1*s1+s2*s2)/(n||1);list.fit=sst>0?Math.max(0,1-sse/sst):1}
+  return {fit:list.fit,out,used,removed:list.length-keep.reduce((s,v)=>s+v,0),geo:list.map((x,k)=>({pts:x.pts,keep:keep[k],col:keep[k]?(x.gcol||x.col):null}))};
+}
+function clipRect(poly,W,H){
+  const clip=(pts,inside,cut)=>{const o=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length],ia=inside(a),ib=inside(b);if(ia)o.push(a);if(ia!==ib)o.push(cut(a,b))}return o};
+  const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  poly=clip(poly,q=>q[0]>=0,(a,b)=>lerp(a,b,(0-a[0])/(b[0]-a[0])));if(!poly.length)return poly;
+  poly=clip(poly,q=>q[0]<=W,(a,b)=>lerp(a,b,(W-a[0])/(b[0]-a[0])));if(!poly.length)return poly;
+  poly=clip(poly,q=>q[1]>=0,(a,b)=>lerp(a,b,(0-a[1])/(b[1]-a[1])));if(!poly.length)return poly;
+  return clip(poly,q=>q[1]<=H,(a,b)=>lerp(a,b,(H-a[1])/(b[1]-a[1])));
+}
+
+/* ---------- render ---------- */
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function build(p,a,res){
+  const s=1/a.sc,r=v=>Math.round(v*s*10)/10,oW=Math.round(a.W*s),oH=Math.round(a.H*s);
+  const gw=p.gap>0?p.gap:0,seam=p.seam&&!gw?Math.max(.4,.6*s):0;
+  const groups=new Map();
+  for(const q of res.out){const hx=toHex(q.col),key=q.sw?q.sw.name:'';if(!groups.has(key))groups.set(key,{sw:q.sw,items:[]});
+    let d='';for(const lp of q.loops){d+='M'+r(lp[0])+' '+r(lp[1]);for(let i=2;i<lp.length;i+=2)d+='L'+r(lp[i])+' '+r(lp[i+1]);d+='Z'}
+    groups.get(key).items.push(`<path d="${d}" fill="${hx}"${seam?` stroke="${hx}"`:''}/>`)}
+  let body='';
+  const strokeAttr=gw?` stroke="${p.gapCol}" stroke-width="${gw}" stroke-linejoin="round"`:seam?` stroke-width="${Math.round(seam*100)/100}" stroke-linejoin="round"`:'';
+  if(p.bgFill!=='none')body+=`<rect width="${oW}" height="${oH}" fill="${p.bgFill}"/>\n`;
+  let n=1;for(const [k,g] of groups){const label=k||'Panels';body+=`<g id="layer-${n++}" inkscape:groupmode="layer" inkscape:label="${esc(label)}"${strokeAttr} fill-rule="evenodd">\n${g.items.join('\n')}\n</g>\n`}
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" viewBox="0 0 ${oW} ${oH}" width="${oW}" height="${oH}">\n${body}</svg>\n`;
+}
+function run(){
+  if(!src)return;const t0=performance.now(),p=P();
+  const ka=[st.srcId,p.res,st.hsrc,st.hmapId||0,p.hinv,p.hblur].join('|');
+  if(!A||A.key!==ka){A=analyse(p);A.key=ka;fit()}
+  const kk=[ka,p.bgRemove,p.bgInner,p.bgTol,p.cutSrc,p.depthCut].join('|');
+  if(!Km||Km.key!==kk)Km={key:kk,m:cutMask(p,A)};
+  const kb=[kk,p.refine,p.count,p.edgeF,p.heightF,p.snapE,p.jitter,p.edgeSp,st.shape==='crystal',st.seed].join('|');
+  if(!B||B.key!==kb){B=points(p,A,Km.m);B.key=kb}
+  const res=panels(p,A,B,Km.m);C=res;
+  svgText=build(p,A,res);
+  $('vec').innerHTML=svgText.replace(/ inkscape:[a-z]+="[^"]*"/g,'');
+  drawHeight();
+  if(st.view==='3d')update3D();
+  renderUsed(res);
+  const kbs=new Blob([svgText]).size/1024;
+  $('stats').textContent=`${res.out.length.toLocaleString()} panels · ${(res.fit*100).toFixed(1)}% detail captured${res.removed?` · ${res.removed.toLocaleString()} background removed`:''} · ${kbs<1000?kbs.toFixed(0)+' KB':(kbs/1024).toFixed(1)+' MB'} · ${Math.round(performance.now()-t0)} ms`;
+  $('busy').classList.remove('on');
+}
+function schedule(){clearTimeout(timer);$('busy').classList.add('on');timer=setTimeout(()=>{try{run()}catch(e){$('busy').classList.remove('on');msg('Something went wrong: '+e.message);console.error(e)}},120);persist()}
+function drawHeight(){
+  const o=$('orig'),g=o.getContext('2d');
+  if(st.view==='height'&&A){const im=g.createImageData(A.W,A.H);for(let q=0,i=0;q<A.N;q++,i+=4){const v=A.Hm[q]*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}g.putImageData(im,0,0);o.dataset.h='1'}
+  else if(o.dataset.h&&A){o.dataset.h='';g.fillStyle='#fff';g.fillRect(0,0,A.W,A.H);g.drawImage(src,0,0,A.W,A.H)}
+}
+function renderUsed(res){
+  const el=$('used');if(st.cout==='exact'||!res.used.size){el.innerHTML='';return}
+  const tot=[...res.used.values()].reduce((s,v)=>s+v,0),pal=st.cout==='pms'?palette():[];
+  const hexOf=n=>{const s=pal.find(x=>x.name===n);if(s)return s.hex;const q=res.out.find(o=>o.sw&&o.sw.name===n);return q?q.sw.hex:'#000000'};
+  el.innerHTML=`<span class="lab" style="margin:4px 0">${res.used.size} ${st.cout==='pms'?'Pantone swatches':'grey levels'} used</span>`+[...res.used].sort((u,v)=>v[1]-u[1]).map(([n,v])=>`<div><i style="background:${hexOf(n)}"></i><span>${esc(n)}</span><span>${(v/tot*100).toFixed(1)}%</span></div>`).join('');
+}
+
+/* ---------- UI ---------- */
+function renderSwatches(){
+  $('swatches').innerHTML=palette().map(s=>`<button type="button" data-n="${esc(s.name)}" aria-pressed="${!off.has(s.name)}" title="${esc(s.name)} ${s.hex}" aria-label="${esc(s.name)}" style="background:${s.hex}"></button>`).join('');
+}
+function syncUI(){requestAnimationFrame(placeSun);
+  const seg=(id,v)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v||b.dataset.view)===v));
+  seg('shape',st.shape);seg('hsrc',st.hsrc);seg('csrc',st.csrc);seg('cout',st.cout);seg('views',st.view);
+  $('shardBox').classList.toggle('hide',st.shape!=='shard');$('cutBox').classList.toggle('hide',!$('bgRemove').checked);$('cutColBox').classList.toggle('hide',$('cutSrc').value!=='colour');$('cutDepBox').classList.toggle('hide',$('cutSrc').value!=='depth');$('mapBox').classList.toggle('hide',st.hsrc!=='map');
+  $('rbBox').classList.toggle('hide',st.csrc!=='rainbow');$('pmsBox').classList.toggle('hide',st.cout!=='pms');$('greyBox').classList.toggle('hide',st.cout!=='grey');
+  $('refineHint').textContent=st.shape==='crystal'?'Not used for crystals: their shape comes from the points around them.':'Tests extra corners inside the facets that fit the photo worst, and keeps the ones that match it best.';$('shapeHint').textContent={tri:'Classic low-poly: every panel is a triangle.',shard:'Triangles that share a similar colour are joined into larger angular shards, like cut glass.',crystal:'Each panel is the area closest to one point, giving many-sided crystal facets.'}[st.shape];
+  $('frame').dataset.view=st.view;if(st.view==='3d')$('stage').dataset.v3='1';else delete $('stage').dataset.v3;$('vec').style.clipPath=st.view==='split'?`inset(0 0 0 ${split}%)`:'none';$('divider').style.left=split+'%';
+  document.querySelectorAll('output[data-for]').forEach(o=>{const k=o.dataset.for;o.textContent=fmt[k]($(k).value)});
+  $('pmsSet').value=st.pmsSet;
+}
+document.querySelectorAll('aside input[type=range],aside input[type=checkbox],aside select,#gapCol').forEach(el=>el.addEventListener('input',()=>{syncUI();schedule()}));
+$('pmsSet').addEventListener('change',()=>{st.pmsSet=$('pmsSet').value;renderSwatches();schedule()});
+const segBind=(id,key)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st[key]=b.dataset.v;syncUI();schedule()});
+segBind('shape','shape');segBind('hsrc','hsrc');segBind('csrc','csrc');segBind('cout','cout');
+$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.view=b.dataset.view;syncUI();drawHeight();if(st.view==='3d')update3D();persist()});
+$('shuffle').addEventListener('click',()=>{st.seed++;schedule()});
+$('swatches').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=b.dataset.n;off.has(n)?off.delete(n):off.add(n);b.setAttribute('aria-pressed',!off.has(n));schedule()});
+$('pmsAll').addEventListener('click',()=>{palette().forEach(s=>off.delete(s.name));renderSwatches();schedule()});
+$('pmsNone').addEventListener('click',()=>{palette().forEach(s=>off.add(s.name));renderSwatches();schedule()});
+const addCustom=(name,hex)=>{name=name.trim().slice(0,60)||hex.toUpperCase();if(!/^#[0-9a-f]{6}$/i.test(hex))return false;custom=custom.filter(c=>c.name!==name);custom.push({name,hex:hex.toLowerCase()});return true};
+$('cAdd').addEventListener('click',()=>{if(addCustom($('cName').value,$('cHex').value)){$('cName').value='';renderSwatches();schedule();msg('Swatch added. It’s part of every swatch set.')}});
+$('cPasteBtn').addEventListener('click',()=>{let n=0;for(const line of $('cPaste').value.split(/\n/)){const m=line.match(/^(.*?)\s*(#[0-9a-f]{6})\s*$/i);if(m&&addCustom(m[1],m[2]))n++}
+  $('cPaste').value='';renderSwatches();schedule();msg(n?`Added ${n} ${n===1?'swatch':'swatches'}.`:'No lines matched. Use NAME #RRGGBB, one per line.')});
+const PRESETS={
+  rainbow:{st:{shape:'shard',csrc:'rainbow',cout:'exact'},v:{count:1600,edgeF:.6,heightF:.5,snapE:.6,jitter:.8,mergeT:14,mergeN:4,relief:1.2,shade:.7,sparkle:.35,hue0:210,hueSpan:-270,sat:95,lumMix:.7}},
+  photo:{st:{shape:'tri',csrc:'photo',cout:'exact'},v:{count:2400,edgeF:.7,heightF:.3,snapE:.7,jitter:.7,shade:.35,relief:1}},
+  crystal:{st:{shape:'crystal',csrc:'photo',cout:'exact'},v:{count:1400,edgeF:.5,heightF:.5,snapE:.3,jitter:.9,shade:.7,relief:1.4}},
+  pantone:{st:{shape:'shard',csrc:'photo',cout:'pms',pmsSet:'brights'},v:{count:1200,edgeF:.6,heightF:.4,snapE:.6,mergeT:10,mergeN:6,shade:.6,inks:8}},
+  grey:{st:{shape:'shard',csrc:'photo',cout:'grey'},v:{count:1800,edgeF:.5,heightF:.8,snapE:.5,mergeT:6,mergeN:4,shade:1.1,relief:1.8,levels:6}}};
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const pr=PRESETS[b.dataset.p];Object.assign(st,pr.st);for(const k in pr.v)$(k).value=pr.v[k];renderSwatches();syncUI();schedule();msg(`Applied the “${b.textContent}” preset.`)});
+
+/* split handle */
+const frame=$('frame');let dragging=false;
+const setSplit=e=>{const r=frame.getBoundingClientRect();split=clamp((e.clientX-r.left)/r.width*100,0,100);syncUI()};
+frame.addEventListener('pointerdown',e=>{if(st.view!=='split')return;dragging=true;frame.setPointerCapture(e.pointerId);setSplit(e)});
+frame.addEventListener('pointermove',e=>{if(dragging)setSplit(e)});
+frame.addEventListener('pointerup',()=>dragging=false);
+function fit(){if(!A)return;const s=$('stage'),pad=innerWidth<600?16:40,k=Math.min((s.clientWidth-pad)/A.W,(s.clientHeight-pad)/A.H);frame.style.width=A.W*k+'px';frame.style.height=A.H*k+'px';placeSun()}
+/* the sun: sits on the picture edge where the light comes from; drag it round the edge to move the light */
+function placeSun(){const el=$('sun');if(!el)return;const on=!!A&&(+$('shade').value>0||+$('sparkle').value>0);el.classList.toggle('hide',!on);if(!on)return;
+  const w=frame.offsetWidth,h=frame.offsetHeight;if(!w)return;const v=+$('lightA').value,a=v*Math.PI/180,dx=Math.cos(a),dy=-Math.sin(a),t=Math.min(Math.abs(dx)>1e-6?w/2/Math.abs(dx):1e9,Math.abs(dy)>1e-6?h/2/Math.abs(dy):1e9);
+  el.style.left=(w/2+dx*t)+'px';el.style.top=(h/2+dy*t)+'px';el.style.setProperty('--in',(180-v)+'deg');el.setAttribute('aria-valuenow',v);el.title=`Light from ${fmt.lightA(v)}, ${$('lightE').value}° high. Drag to move the light.`}
+{const sun=$('sun');let drag=false;
+  const setFrom=e=>{const r=frame.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let a=Math.atan2(-(e.clientY-cy),e.clientX-cx)*180/Math.PI;a=((Math.round(a/5)*5)%360+360)%360;if(+$('lightA').value===a)return;$('lightA').value=a;syncUI();schedule()};
+  sun.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();drag=true;sun.classList.add('live');sun.setPointerCapture(e.pointerId);setFrom(e)});
+  sun.addEventListener('pointermove',e=>{if(drag){e.stopPropagation();setFrom(e)}});
+  const end=()=>{if(!drag)return;drag=false;sun.classList.remove('live')};sun.addEventListener('pointerup',end);sun.addEventListener('pointercancel',end);
+  sun.addEventListener('keydown',e=>{const d={ArrowLeft:5,ArrowUp:5,ArrowRight:-5,ArrowDown:-5}[e.key];if(!d)return;e.preventDefault();$('lightA').value=((+$('lightA').value+d)%360+360)%360;syncUI();schedule()});
+  $('lightA').addEventListener('input',()=>sun.classList.add('live'));$('lightA').addEventListener('change',()=>sun.classList.remove('live'));}
+const ro=new ResizeObserver(fit);ro.observe($('stage'));
+
+/* input */
+const readImage=(f,ok)=>{if(!f||!/^image\//.test(f.type)){msg('That file isn’t an image.');return}const u=URL.createObjectURL(f),im=new Image();im.onload=()=>ok(im);im.onerror=()=>msg('Couldn’t read that image.');im.src=u};
+function setSource(el,w,h,name){src=el;srcW=w;srcH=h;st.srcId=(st.srcId||0)+1;srcName=name;A=B=null;
+  if(hmap&&st.srcId>1){hmap=null;st.hsrc='lum';$('saveDepth').classList.add('hide');$('mapInfo').textContent='A greyscale image the same shape as the photo, white = nearest.';syncUI()}
+  schedule()}
+const loadFile=f=>readImage(f,im=>{setSource(im,im.naturalWidth||1000,im.naturalHeight||1000,f.name.replace(/\.[^.]+$/,'')+'-facet');msg(`Loaded ${f.name}.`)});
+$('file').addEventListener('change',e=>{loadFile(e.target.files[0]);e.target.value=''});
+const useMap=(d,label)=>{hmap=d;st.hmapId=(st.hmapId||0)+1;st.hsrc='map';$('mapInfo').textContent=`Using ${label} as the depth map. White = nearest.`;syncUI();schedule();
+  if(d.bits<=8)msg('This depth map is 8-bit (256 height levels). For smoother relief and STL export, use a 16-bit PNG, for example from HeightMaker.')};
+$('hfile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('saveDepth').classList.add('hide');
+  try{const d16=/png$/i.test(f.type)?await readPNGDepth(await f.arrayBuffer()):null;if(d16){useMap(shrinkDepth(d16,2048),f.name+' (16-bit)');return}}catch(err){console.warn('16-bit read failed, using the browser instead',err)}
+  readImage(f,im=>{const w0=im.naturalWidth||im.width,h0=im.naturalHeight||im.height,w=Math.min(w0,2048),h=Math.max(1,Math.round(w*h0/w0)),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#000';g.fillRect(0,0,w,h);g.drawImage(im,0,0,w,h);
+    const dd=g.getImageData(0,0,w,h).data,data=new Float32Array(w*h);for(let q=0;q<w*h;q++)data[q]=(.299*dd[q*4]+.587*dd[q*4+1]+.114*dd[q*4+2])/255;useMap({w,h,data,bits:8},f.name+' (8-bit)')})});
+const stage=$('stage');
+['dragenter','dragover'].forEach(t=>stage.addEventListener(t,e=>{e.preventDefault();stage.classList.add('drag')}));
+['dragleave','drop'].forEach(t=>stage.addEventListener(t,e=>{e.preventDefault();stage.classList.remove('drag')}));
+stage.addEventListener('drop',e=>loadFile(e.dataTransfer.files[0]));
+document.addEventListener('paste',e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));if(it)loadFile(it.getAsFile())});
+
+/* ---------- AI depth (Depth Anything V2 Small via Transformers.js) ---------- */
+let depthPipe=null,aiBusy=false;
+async function aiDepth(){
+  if(!src||aiBusy)return;aiBusy=true;const btn=$('aiDepth');btn.disabled=true;
+  const info=t=>{$('aiInfo').textContent=t;msg(t)};
+  try{
+    info('Loading the depth model…');
+    const T=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0');
+    T.env.allowLocalModels=false;
+    let cacheOK=false;try{cacheOK=typeof caches!=='undefined'&&!!(await caches.open('facet-test'))}catch(e){}
+    T.env.useBrowserCache=cacheOK;
+    if(!depthPipe){
+      const seen={};
+      depthPipe=await T.pipeline('depth-estimation','onnx-community/depth-anything-v2-small',{dtype:'q8',device:'wasm',
+        progress_callback:e=>{if(e.status==='progress'&&e.total>1e6){seen[e.file]=e;const all=Object.values(seen),l=all.reduce((s,x)=>s+x.loaded,0),t=all.reduce((s,x)=>s+x.total,0);
+          info(`Downloading the depth model… ${Math.round(l/1048576)} of ${Math.round(t/1048576)} MB`)}}});
+    }
+    info('Estimating depth… this takes a few seconds.');
+    await new Promise(r=>setTimeout(r,30));
+    const k=Math.min(1,1024/Math.max(srcW,srcH)),c=document.createElement('canvas');c.width=Math.round(srcW*k);c.height=Math.round(srcH*k);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height);
+    const out=await depthPipe(T.RawImage.fromCanvas(c));
+    let dimg=null;
+    try{const pd=out.predicted_depth,dims=pd.dims,ph=dims[dims.length-2],pw=dims[dims.length-1],s2=pd.data;if(pw&&ph&&s2&&s2.length>=pw*ph){let lo=Infinity,hi=-Infinity;for(let q=0;q<pw*ph;q++){const v=s2[q];if(v<lo)lo=v;if(v>hi)hi=v}
+      const data=new Float32Array(pw*ph);for(let q=0;q<pw*ph;q++)data[q]=(s2[q]-lo)/(hi-lo||1);dimg={w:pw,h:ph,data,bits:32}}}catch(err){}
+    if(!dimg){const d=out.depth,ch=d.channels||1,data=new Float32Array(d.width*d.height);for(let q=0;q<data.length;q++)data[q]=d.data[q*ch]/255;dimg={w:d.width,h:d.height,data,bits:8}}
+    hmap=dimg;st.hmapId=(st.hmapId||0)+1;st.hsrc='map';$('hinv').checked=false;
+    $('mapInfo').textContent=dimg.bits>8?'Using the AI depth map at full precision. White = nearest.':'Using the AI depth map. White = nearest.';$('saveDepth').classList.remove('hide');
+    syncUI();schedule();
+    info('Depth map ready. Tip: under “Background and edges”, choose Depth map to cut the subject out of a busy background. Check it in the Height view.');
+  }catch(e){
+    console.error(e);
+    const inViewer=!!window.claude;
+    info(inViewer?'The depth model can’t be downloaded inside the Claude viewer, which blocks other websites. Download Facet.html and open it directly in Chrome, Edge or Safari (internet needed the first time), or load a depth map from your own app.'
+      :'Couldn’t run the depth model ('+(e&&e.message?e.message.slice(0,120):'unknown error')+'). It needs an internet connection the first time.');
+  }finally{aiBusy=false;btn.disabled=false}
+}
+$('aiDepth').addEventListener('click',aiDepth);
+/* write a 16-bit greyscale PNG (65,536 height levels) */
+async function png16(d){const W=d.w,H=d.h,row=W*2+1,raw=new Uint8Array(H*row);
+  for(let y=0;y<H;y++){raw[y*row]=0;for(let x=0;x<W;x++){const v=Math.round(Math.max(0,Math.min(1,d.data[y*W+x]))*65535),o=y*row+1+x*2;raw[o]=v>>8;raw[o+1]=v&255}}
+  const cs=new CompressionStream('deflate'),wr=cs.writable.getWriter();wr.write(raw);wr.close();const z=new Uint8Array(await new Response(cs.readable).arrayBuffer());
+  const chunk=(type,data)=>{const c=new Uint8Array(12+data.length),dv=new DataView(c.buffer);dv.setUint32(0,data.length);for(let i=0;i<4;i++)c[4+i]=type.charCodeAt(i);c.set(data,8);dv.setUint32(8+data.length,crc32(c.subarray(4,8+data.length)));return c};
+  const ih=new Uint8Array(13),dv=new DataView(ih.buffer);dv.setUint32(0,W);dv.setUint32(4,H);ih[8]=16;ih[9]=0;
+  const parts=[new Uint8Array([137,80,78,71,13,10,26,10]),chunk('IHDR',ih),chunk('IDAT',z),chunk('IEND',new Uint8Array(0))],n=parts.reduce((a,p)=>a+p.length,0),out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out}
+$('saveDepth').addEventListener('click',async()=>{if(!hmap)return;const fn=srcName.replace(/-facet$/,'')+'-depth.png';saveFile(fn,(await png16(hmap)).buffer,'image/png',`Saved ${fn} as a 16-bit PNG (${hmap.w} × ${hmap.h}).`)});
+
+/* height map -> working grid, bilinear (keeps 16-bit and float precision) */
+function sampleDepth(d,W,H,inv){const {w,h,data}=d,D=new Float32Array(W*H),sx=w/W,sy=h/H;
+  for(let y=0;y<H;y++){const fy=Math.max(0,Math.min(h-1,(y+.5)*sy-.5)),y0=fy|0,y1=Math.min(h-1,y0+1),ty=fy-y0;
+    for(let x=0;x<W;x++){const fx=Math.max(0,Math.min(w-1,(x+.5)*sx-.5)),x0=fx|0,x1=Math.min(w-1,x0+1),tx=fx-x0;
+      const v=(data[y0*w+x0]*(1-tx)+data[y0*w+x1]*tx)*(1-ty)+(data[y1*w+x0]*(1-tx)+data[y1*w+x1]*tx)*ty;D[y*W+x]=inv?1-v:v}}return D}
+/* read a PNG height map ourselves so 16-bit files keep all 65,536 levels (browsers reduce them to 256) */
+async function readPNGDepth(buf){
+  const u=new Uint8Array(buf),dv=new DataView(buf);if(u.length<33||u[0]!==137||u[1]!==80||u[2]!==78||u[3]!==71)return null;
+  let pos=8,w=0,h=0,bd=0,ct=0,il=0;const idat=[];
+  while(pos+8<=u.length){const len=dv.getUint32(pos),type=String.fromCharCode(u[pos+4],u[pos+5],u[pos+6],u[pos+7]);const d0=pos+8;
+    if(type==='IHDR'){w=dv.getUint32(d0);h=dv.getUint32(d0+4);bd=u[d0+8];ct=u[d0+9];il=u[d0+12]}else if(type==='IDAT')idat.push(u.subarray(d0,d0+len));else if(type==='IEND')break;pos=d0+len+4}
+  const chans={0:1,2:3,4:2,6:4}[ct];if(bd!==16||!chans||il)return null;/* only 16-bit needs this path */
+  const ds=new DecompressionStream('deflate'),wr=ds.writable.getWriter();for(const c of idat)wr.write(c);wr.close();
+  const raw=new Uint8Array(await new Response(ds.readable).arrayBuffer()),bpp=chans*2,stride=w*bpp,img=new Uint8Array(h*stride);
+  for(let y=0;y<h;y++){const f=raw[y*(stride+1)],src=y*(stride+1)+1,o=y*stride;
+    for(let i=0;i<stride;i++){const x=raw[src+i],a=i>=bpp?img[o+i-bpp]:0,b=y?img[o-stride+i]:0,c=(i>=bpp&&y)?img[o-stride+i-bpp]:0;let v;
+      if(f===0)v=x;else if(f===1)v=x+a;else if(f===2)v=x+b;else if(f===3)v=x+((a+b)>>1);else{const pp=a+b-c,pa=Math.abs(pp-a),pb=Math.abs(pp-b),pc=Math.abs(pp-c);v=x+(pa<=pb&&pa<=pc?a:pb<=pc?b:c)}img[o+i]=v&255}}
+  const data=new Float32Array(w*h);for(let q=0;q<w*h;q++){const i=q*bpp;if(chans>=3){const r=(img[i]<<8|img[i+1]),g=(img[i+2]<<8|img[i+3]),b=(img[i+4]<<8|img[i+5]);data[q]=(.299*r+.587*g+.114*b)/65535}else data[q]=(img[i]<<8|img[i+1])/65535}
+  return {w,h,data,bits:16};
+}
+/* shrink a float height map to at most `max` wide by averaging, keeping its precision */
+function shrinkDepth(d,max){if(d.w<=max)return d;const k=max/d.w,W=max,H=Math.max(1,Math.round(d.h*k)),o=new Float32Array(W*H),n=new Float32Array(W*H);
+  for(let y=0;y<d.h;y++){const Y=Math.min(H-1,(y*k)|0);for(let x=0;x<d.w;x++){const X=Math.min(W-1,(x*k)|0);o[Y*W+X]+=d.data[y*d.w+x];n[Y*W+X]++}}for(let q=0;q<o.length;q++)o[q]/=n[q]||1;return {w:W,h:H,data:o,bits:d.bits}}
+/* ---------- 3D relief: faceted top surface, side walls and a flat bottom, as binary STL ---------- */
+function buildMesh(){
+  if(!A||!C)return null;
+  const W=A.W,H=A.H,mm=parseFloat($('stlW').value)||100,relief=+$('stlZ').value,base=+$('stlBase').value,plate=$('stlShape').value==='plate',M=Km&&Km.m?Km.m.M:null;
+  const polys=C.geo.filter(g=>plate||g.keep);if(!polys.length)return null;
+  const vid=new Map(),VX=[],VY=[],VH=[],VIN=[];
+  const vert=(x,y)=>{x=clamp(x,0,W);y=clamp(y,0,H);const key=Math.round(x*64)+','+Math.round(y*64);let i=vid.get(key);
+    if(i===undefined){i=VX.length;vid.set(key,i);VX.push(x);VY.push(y);const q=clamp(Math.floor(y),0,H-1)*W+clamp(Math.floor(x),0,W-1);VH.push(A.Hm[q]);VIN.push(M?M[q]:1)}return i};
+  const tris=[],tc=[];
+  for(const g of polys){const pts=g.pts,n=pts.length/2,col=g.col||null;
+    if(n===3){tris.push(vert(pts[0],pts[1]),vert(pts[2],pts[3]),vert(pts[4],pts[5]));tc.push(col)}
+    else{let cx=0,cy=0;for(let i=0;i<n;i++){cx+=pts[i*2];cy+=pts[i*2+1]}const c=vert(cx/n,cy/n);for(let i=0;i<n;i++){const j=(i+1)%n;tris.push(c,vert(pts[i*2],pts[i*2+1]),vert(pts[j*2],pts[j*2+1]));tc.push(col)}}}
+  /* relief uses the full height range of the subject */
+  let h0=1,h1=0;for(let i=0;i<VX.length;i++)if(VIN[i]){h0=Math.min(h0,VH[i]);h1=Math.max(h1,VH[i])}if(h1<=h0){h0=0;h1=1}
+  const Z=VX.map((_,i)=>base+(plate&&!VIN[i]?0:clamp((VH[i]-h0)/(h1-h0),0,1)*relief));
+  let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;for(let i=0;i<VX.length;i++){mnx=Math.min(mnx,VX[i]);mxx=Math.max(mxx,VX[i]);mny=Math.min(mny,VY[i]);mxy=Math.max(mxy,VY[i])}
+  const ks=mm/Math.max(1e-6,mxx-mnx);
+  const P=i=>[(VX[i]-mnx)*ks,(mxy-VY[i])*ks];
+  const out=[],cols=[];const add=(a,b,c,col)=>{out.push(a,b,c);cols.push(col||null)};
+  const T=[],TC=[];for(let t=0;t<tris.length;t+=3){let [a,b,c]=[tris[t],tris[t+1],tris[t+2]];if(a===b||b===c||a===c)continue;
+    const [ax,ay]=P(a),[bx,by]=P(b),[cx,cy]=P(c),ar=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);if(Math.abs(ar)<1e-9)continue;if(ar<0){const s2=b;b=c;c=s2}T.push(a,b,c);TC.push(tc[t/3])}
+  const nV=VX.length,top=i=>[...P(i),Z[i]],bot=i=>[...P(i),0];
+  for(let t=0;t<T.length;t+=3){add(top(T[t]),top(T[t+1]),top(T[t+2]),TC[t/3]);add(bot(T[t]),bot(T[t+2]),bot(T[t+1]))}
+  /* walls along edges used by only one top triangle */
+  const ec=new Map();for(let t=0;t<T.length;t+=3)for(let e=0;e<3;e++){const a=T[t+e],b=T[t+(e+1)%3],key=a<b?a*nV+b:b*nV+a;const v=ec.get(key);ec.set(key,v?[v[0]+1,a,b]:[1,a,b])}
+  let walls=0;for(const [,v] of ec)if(v[0]===1){const [,a,b]=v;add(top(a),bot(a),bot(b));add(top(a),bot(b),top(b));walls++}
+  return {out,cols,w:mm,h:(mxy-mny)*ks,z:base+relief};
+}
+function buildSTL(){
+  const m=buildMesh();if(!m)return null;const out=m.out;
+  const nt=out.length/3,buf=new ArrayBuffer(84+50*nt),dv=new DataView(buf);
+  const hdr='Facet relief STL';for(let i=0;i<hdr.length;i++)dv.setUint8(i,hdr.charCodeAt(i));dv.setUint32(80,nt,true);
+  let o=84;for(let t=0;t<out.length;t+=3){const a=out[t],b=out[t+1],c=out[t+2],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;
+    for(const v of [nx/l,ny/l,nz/l,...a,...b,...c]){dv.setFloat32(o,v,true);o+=4}o+=2}
+  return {buf,tris:nt,w:m.w,h:m.h,z:m.z};
+}
+let crcT=null;
+const crc32=b=>{if(!crcT){crcT=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let j=0;j<8;j++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crcT[n]=c}}let c=~0;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return ~c>>>0};
+/* uncompressed zip of several files (3MF packages and download wrappers) */
+function zipN(files){
+  const enc=new TextEncoder(),parts=[],cds=[];let off=0;
+  for(const f of files){const nm=enc.encode(f.name),d=typeof f.data==='string'?enc.encode(f.data):new Uint8Array(f.data),crc=crc32(d);
+    const h=new Uint8Array(30+nm.length),v=new DataView(h.buffer);
+    v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(12,0x21,true);v.setUint32(14,crc,true);v.setUint32(18,d.length,true);v.setUint32(22,d.length,true);v.setUint16(26,nm.length,true);h.set(nm,30);
+    const c=new Uint8Array(46+nm.length),w=new DataView(c.buffer);
+    w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint16(14,0x21,true);w.setUint32(16,crc,true);w.setUint32(20,d.length,true);w.setUint32(24,d.length,true);w.setUint16(28,nm.length,true);w.setUint32(42,off,true);c.set(nm,46);
+    parts.push(h,d);cds.push(c);off+=h.length+d.length}
+  const cdSize=cds.reduce((s2,c)=>s2+c.length,0),end=new Uint8Array(22),e=new DataView(end.buffer);
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdSize,true);e.setUint32(16,off,true);
+  const all=[...parts,...cds,end],out=new Uint8Array(all.reduce((s2,a)=>s2+a.length,0));let o=0;for(const a of all){out.set(a,o);o+=a.length}return out;
+}
+/* single-file uncompressed zip (the Claude viewer can't save .stl directly) */
+function zip1(name,data){
+  const nm=new TextEncoder().encode(name),d=new Uint8Array(data),crc=crc32(d),out=new Uint8Array(30+nm.length+d.length+46+nm.length+22),v=new DataView(out.buffer);
+  v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(12,0x21,true);v.setUint32(14,crc,true);v.setUint32(18,d.length,true);v.setUint32(22,d.length,true);v.setUint16(26,nm.length,true);
+  out.set(nm,30);out.set(d,30+nm.length);let o=30+nm.length+d.length;const cd=o;
+  v.setUint32(o,0x02014b50,true);v.setUint16(o+4,20,true);v.setUint16(o+6,20,true);v.setUint16(o+14,0x21,true);v.setUint32(o+16,crc,true);v.setUint32(o+20,d.length,true);v.setUint32(o+24,d.length,true);v.setUint16(o+28,nm.length,true);
+  out.set(nm,o+46);o+=46+nm.length;
+  v.setUint32(o,0x06054b50,true);v.setUint16(o+8,1,true);v.setUint16(o+10,1,true);v.setUint32(o+12,46+nm.length,true);v.setUint32(o+16,cd,true);
+  return out;
+}
+/* ---------- 3MF: same mesh, one colour per triangle (3MF Materials colour group) ---------- */
+function build3MF(){
+  const m=buildMesh();if(!m)return null;
+  const N=+$('mfN').value,baseHex=$('mfBase').value,top=[],w=new Map();
+  m.cols.forEach(c=>{if(c){const h=toHex(c);w.set(h,(w.get(h)||0)+1)}});
+  /* reduce to N colours: keep the most-used, fold the rest into their nearest (in Lab) */
+  let keepCols=[...w].sort((a,b)=>b[1]-a[1]).map(e=>e[0]);
+  const nTop=Math.max(1,N-(m.cols.some(c=>!c)&&!w.has(baseHex.toLowerCase())?1:0));
+  if(keepCols.length>nTop){
+    const items=keepCols.map(h=>({h,lab:lab(fromHex(h)),n:w.get(h)}));
+    const centres=[items[0]];while(centres.length<nTop){let best=null,bd=-1;for(const it of items){const d=Math.min(...centres.map(c=>dE(c.lab,it.lab)))*Math.sqrt(it.n);if(d>bd){bd=d;best=it}}centres.push(best)}
+    for(let it=0;it<6;it++){const groups=centres.map(()=>[]);for(const x of items){let bi=0,bd=1e9;centres.forEach((c,i)=>{const d=dE(c.lab,x.lab);if(d<bd){bd=d;bi=i}});groups[bi].push(x)}
+      groups.forEach((g,i)=>{if(g.length){const rep=g.reduce((a,b)=>b.n>a.n?b:a);centres[i]=rep}})}
+    keepCols=centres.map(c=>c.h);
+  }
+  const keepLab=keepCols.map(h=>lab(fromHex(h))),near=new Map();
+  const idxOf=h=>{if(near.has(h))return near.get(h);const L=lab(fromHex(h));let bi=0,bd=1e9;keepLab.forEach((k,i)=>{const d=dE(k,L);if(d<bd){bd=d;bi=i}});near.set(h,bi);return bi};
+  const palette=keepCols.slice();let baseIdx=palette.indexOf(baseHex.toLowerCase());if(baseIdx<0&&m.cols.some(c=>!c)){palette.push(baseHex.toLowerCase());baseIdx=palette.length-1}
+  /* indexed vertices */
+  const vid=new Map(),verts=[],tris=[];
+  const vi=p=>{const key=p[0].toFixed(4)+' '+p[1].toFixed(4)+' '+p[2].toFixed(4);let i=vid.get(key);if(i===undefined){i=verts.length;vid.set(key,i);verts.push(key)}return i};
+  for(let t=0;t<m.out.length;t+=3){const c=m.cols[t/3];tris.push(vi(m.out[t]),vi(m.out[t+1]),vi(m.out[t+2]),c?idxOf(toHex(c)):baseIdx)}
+  const names=new Map();if(C&&C.out)for(const q of C.out)if(q.sw)names.set(toHex(q.col),q.sw.name);
+  let x=`<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-GB" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:m="http://schemas.microsoft.com/3dmanufacturing/material/2015/02">\n`;
+  x+=`<metadata name="Title">${esc(srcName)}</metadata>\n<metadata name="Application">Facet</metadata>\n<metadata name="Description">${esc('Colours: '+palette.map((h,i)=>(names.get(h)||h.toUpperCase())+(i===baseIdx?' (sides and base)':'')).join(', '))}</metadata>\n`;
+  x+=`<resources>\n<m:colorgroup id="1">\n${palette.map(h=>`<m:color color="${h.toUpperCase()}FF"/>`).join('\n')}\n</m:colorgroup>\n<object id="2" type="model" pid="1" pindex="0">\n<mesh>\n<vertices>\n`;
+  const parts=[x];for(const v of verts){const [a,b,c]=v.split(' ');parts.push(`<vertex x="${a}" y="${b}" z="${c}"/>\n`)}
+  parts.push('</vertices>\n<triangles>\n');
+  for(let t=0;t<tris.length;t+=4)parts.push(`<triangle v1="${tris[t]}" v2="${tris[t+1]}" v3="${tris[t+2]}" pid="1" p1="${tris[t+3]}"/>\n`);
+  parts.push('</triangles>\n</mesh>\n</object>\n</resources>\n<build>\n<item objectid="2"/>\n</build>\n</model>\n');
+  const model=parts.join('');
+  const pkg=zipN([
+    {name:'[Content_Types].xml',data:'<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'},
+    {name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'},
+    {name:'3D/3dmodel.model',data:model}]);
+  return {pkg,colours:palette.length,tris:tris.length/4,w:m.w,h:m.h,z:m.z,reduced:w.size>nTop};
+}
+$('save3mf').addEventListener('click',()=>{
+  const r=build3MF();if(!r){msg('Nothing to export yet. Load a photo first.');return}
+  const name=srcName+'.3mf',sz=`${r.w.toFixed(1)} × ${r.h.toFixed(1)} × ${r.z.toFixed(1)} mm, ${r.colours} colours`+(r.reduced?' (similar colours merged)':'');
+  if(window.claude)saveFile(srcName+'-3mf.zip',zip1(name,r.pkg),'application/zip',`Saved ${srcName}-3mf.zip containing ${name} (${sz}). Unzip it before opening.`);
+  else saveFile(name,r.pkg,'model/3mf',`Saved ${name} (${sz}).`);
+});
+$('saveStl').addEventListener('click',()=>{
+  const r=buildSTL();if(!r){msg('Nothing to export yet. Load a photo first.');return}
+  const name=srcName+'.stl',sz=`${r.w.toFixed(1)} × ${r.h.toFixed(1)} × ${r.z.toFixed(1)} mm, ${r.tris.toLocaleString()} triangles`;
+  $('stlInfo').textContent=`Last export: ${sz}. STL has no colour.`;
+  if(window.claude)saveFile(srcName+'-stl.zip',zip1(name,r.buf),'application/zip',`Saved ${srcName}-stl.zip containing ${name} (${sz}). Unzip it before opening.`);
+  else saveFile(name,r.buf,'model/stl',`Saved ${name} (${sz}).`);
+});
+
+/* ---------- 3D preview (plain WebGL) ---------- */
+const V3={gl:null,prog:null,n:0,yaw:-Math.PI/2,pitch:.95,dist:1,size:100,cx:0,cy:0,cz:0,colour:true,mesh:null};
+function glInit(){
+  const cv=$('gl'),gl=cv.getContext('webgl',{antialias:true})||cv.getContext('experimental-webgl');if(!gl)return false;
+  const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);return s};
+  const pr=gl.createProgram();
+  gl.attachShader(pr,sh(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec3 n;attribute vec3 c;uniform mat4 mvp;uniform vec3 L;uniform vec3 E;varying vec3 vc;void main(){gl_Position=mvp*vec4(p,1.);float d=max(dot(n,L),0.);vec3 h=normalize(L+E);float s=pow(max(dot(n,h),0.),40.)*.25;vc=c*(.32+.68*d)+vec3(s);}'));
+  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 vc;void main(){gl_FragColor=vec4(vc,1.);}'));
+  gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return false;
+  V3.gl=gl;V3.prog=pr;V3.buf={p:gl.createBuffer(),n:gl.createBuffer(),c:gl.createBuffer()};gl.enable(gl.DEPTH_TEST);return true;
+}
+function update3D(){
+  if(!V3.gl&&!glInit()){msg('3D preview needs WebGL, which this browser has turned off.');return}
+  const m=buildMesh();if(!m)return;V3.mesh=m;
+  const gl=V3.gl,nt=m.out.length/3,P=new Float32Array(nt*9),N=new Float32Array(nt*9),Cc=new Float32Array(nt*9);
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z1=0;
+  for(let t=0;t<nt;t++){const a=m.out[t*3],b=m.out[t*3+1],c=m.out[t*3+2];
+    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;
+    const col=V3.colour&&m.cols[t]?m.cols[t].map(v=>clamp(v,0,255)/255):m.cols[t]?[.86,.84,.8]:[.62,.62,.64];
+    for(let k=0;k<3;k++){const v=[a,b,c][k];P.set(v,t*9+k*3);N.set([nx/l,ny/l,nz/l],t*9+k*3);Cc.set(col,t*9+k*3);x0=Math.min(x0,v[0]);x1=Math.max(x1,v[0]);y0=Math.min(y0,v[1]);y1=Math.max(y1,v[1]);z1=Math.max(z1,v[2])}}
+  const first=!V3.n;V3.n=nt*3;V3.cx=(x0+x1)/2;V3.cy=(y0+y1)/2;V3.cz=z1/2;V3.size=Math.max(x1-x0,y1-y0,z1);if(first)V3.dist=V3.size*1.6;
+  for(const [k,arr] of [['p',P],['n',N],['c',Cc]]){gl.bindBuffer(gl.ARRAY_BUFFER,V3.buf[k]);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STATIC_DRAW)}
+  draw3D();
+}
+function draw3D(){
+  const gl=V3.gl,cv=$('gl');if(!gl||!V3.n)return;
+  const dpr=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);if(!w||!h)return;
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const cp=Math.cos(V3.pitch),e=[V3.cx+V3.dist*cp*Math.cos(V3.yaw),V3.cy+V3.dist*cp*Math.sin(V3.yaw),V3.cz+V3.dist*Math.sin(V3.pitch)],t=[V3.cx,V3.cy,V3.cz];
+  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)},dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const f=nrm(sub(t,e)),r=nrm(cr(f,[0,0,1])),u=cr(r,f);
+  const view=[r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dot(r,e),-dot(u,e),dot(f,e),1];
+  const near=V3.dist/50,far=V3.dist*10,fy=1/Math.tan(Math.PI/8),asp=w/h;
+  const proj=[fy/asp,0,0,0,0,fy,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0];
+  const mvp=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=proj[k*4+j]*view[i*4+k];mvp[i*4+j]=s}
+  const pr=V3.prog;gl.useProgram(pr);
+  gl.uniformMatrix4fv(gl.getUniformLocation(pr,'mvp'),false,mvp);
+  const L=nrm([-f[0]-r[0]*.6+u[0]*.8,-f[1]-r[1]*.6+u[1]*.8,-f[2]-r[2]*.6+u[2]*.8]);gl.uniform3fv(gl.getUniformLocation(pr,'L'),L);gl.uniform3fv(gl.getUniformLocation(pr,'E'),f.map(v=>-v));
+  for(const k of ['p','n','c']){const loc=gl.getAttribLocation(pr,k);gl.bindBuffer(gl.ARRAY_BUFFER,V3.buf[k]);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0)}
+  gl.drawArrays(gl.TRIANGLES,0,V3.n);
+}
+{const cv=$('gl'),pts=new Map();let pinch=0;
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+  cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const [px,py]=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)V3.dist=clamp(V3.dist*pinch/d,V3.size*.3,V3.size*6);pinch=d}
+    else{V3.yaw-=(e.clientX-px)*.008;V3.pitch=clamp(V3.pitch+(e.clientY-py)*.008,-1.45,1.45)}draw3D()});
+  const up=e=>{pts.delete(e.pointerId);pinch=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',e=>{e.preventDefault();V3.dist=clamp(V3.dist*Math.exp(e.deltaY*.0012),V3.size*.3,V3.size*6);draw3D()},{passive:false});
+  const reset=()=>{V3.yaw=-Math.PI/2;V3.pitch=.95;V3.dist=V3.size*1.6;draw3D()};
+  cv.addEventListener('dblclick',reset);$('glReset').addEventListener('click',reset);
+  $('glCol').addEventListener('click',()=>{V3.colour=!V3.colour;$('glCol').setAttribute('aria-pressed',V3.colour);$('glCol').textContent=V3.colour?'Panel colours':'Plain (as printed)';update3D()});
+  new ResizeObserver(()=>{if(st.view==='3d')draw3D()}).observe(cv);
+}
+$('stlW').addEventListener('change',()=>{if(st.view==='3d')update3D();persist()});
+
+/* output */
+function getDL(){if(dl)return Promise.resolve(dl);if(window.claude&&claude.use)return claude.use('downloads').then(d=>dl=d).catch(()=>null);return Promise.resolve(null)}
+async function saveFile(name,data,mime,done){
+  if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:mime}));a.download=name;a.click();msg(done||'Saved '+name+'.');return}
+  const d=await getDL();if(!d){msg('Downloads aren’t available in this view.');return}
+  try{await d.save({filename:name,data});msg(done||'Saved '+name+'.')}catch(e){msg(e&&e.code==='declined'?'Download cancelled.':'Download didn’t work here.')}
+}
+$('save').addEventListener('click',()=>{if(svgText)saveFile(srcName+'.svg',svgText,'image/svg+xml')});
+$('copy').addEventListener('click',()=>{if(!svgText)return;navigator.clipboard.writeText(svgText).then(()=>msg('SVG copied.'),()=>msg('Copy was blocked here. Use Download SVG instead.'))});
+$('savePng').addEventListener('click',async()=>{
+  if(!svgText||!A)return;const m=+$('pngScale').value,s=1/A.sc;let W=Math.round(A.W*s*m),H=Math.round(A.H*s*m);
+  const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),cap=Math.min(1,16000/Math.max(W,H),iOS?Math.sqrt(16.7e6/(W*H)):1);W=Math.round(W*cap);H=Math.round(H*cap);
+  const img=new Image();img.src=URL.createObjectURL(new Blob([svgText.replace(/ inkscape:[a-z]+="[^"]*"/g,'')],{type:'image/svg+xml'}));
+  try{await img.decode()}catch(e){msg('Couldn’t render the PNG.');return}
+  const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(img,0,0,W,H);
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob){msg('That PNG is too large for this browser. Pick a smaller size.');return}
+  saveFile(srcName+'.png',await blob.arrayBuffer(),'image/png',`Saved ${srcName}.png (${W} × ${H} px).`+(cap<1?' Reduced to fit browser limits.':''));
+});
+
+/* remember settings */
+function persist(){try{const o={st:{...st,srcId:0,hmapId:0},custom,off:[...off]};NUM.forEach(k=>o[k]=$(k).value);CHK.forEach(k=>o[k]=$(k).checked);['rbDir','bgFill','gapCol','pngScale','cutSrc','stlW','stlShape','mfBase'].forEach(k=>o[k]=$(k).value);localStorage.setItem('facet-v1',JSON.stringify(o))}catch(e){}}
+try{const o=JSON.parse(localStorage.getItem('facet-v1')||'null');if(o){Object.assign(st,o.st||{},{srcId:0,hmapId:0,hsrc:o.st&&o.st.hsrc==='map'?'lum':(o.st||{}).hsrc||'lum'});custom=o.custom||[];off=new Set(o.off||[]);
+  NUM.forEach(k=>{if(o[k]!=null)$(k).value=o[k]});CHK.forEach(k=>{if(o[k]!=null)$(k).checked=o[k]});['rbDir','bgFill','gapCol','pngScale','cutSrc','stlW','stlShape','mfBase'].forEach(k=>{if(o[k])$(k).value=o[k]})}}catch(e){}
+$('pmsSet').innerHTML=Object.entries(SETS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+
+/* sample: two lit spheres on white */
+function sample(){
+  const w=900,h=700,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);
+  const ball=(x,y,r)=>{const gr=g.createRadialGradient(x-r*.35,y-r*.4,r*.05,x,y,r);gr.addColorStop(0,'#f2f2f2');gr.addColorStop(.55,'#9a9a9a');gr.addColorStop(1,'#3a3a3a');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+  ball(400,360,250);ball(700,470,140);
+  g.fillStyle='#2b2b2b';g.beginPath();g.ellipse(330,330,52,62,0,0,7);g.ellipse(480,330,52,62,0,0,7);g.fill();
+  setSource(c,w,h,'sample-facet');
+}
+renderSwatches();syncUI();sample();getDL();
+}
+</script>
+</body>
+</html>
