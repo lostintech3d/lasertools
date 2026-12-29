@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pages Index</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #171a21;
+      --text: #e6e8ee;
+      --muted: #9aa2b2;
+      --border: #272c38;
+      --accent: #7aa2f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 2rem 1rem;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.5rem;
+    }
+    p.meta {
+      margin: 0 0 1.25rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    input[type="search"] {
+      width: 100%;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 0.95rem;
+      margin-bottom: 1rem;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 0.5rem;
+    }
+    a {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 1rem;
+      padding: 0.8rem 1rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      text-decoration: none;
+    }
+    a:hover {
+      border-color: var(--accent);
+    }
+    .title {
+      font-weight: 600;
+    }
+    .file {
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Utilities &amp; Generators</h1>
+    <p class="meta">9 HTML pages in repository root</p>
+    <input id="filter" type="search" placeholder="Filter pages..." aria-label="Filter pages">
+    <ul id="pages">
+      <li><a href="Banknote.html"><span class="title">Banknote</span><span class="file">Banknote.html</span></a></li>
+      <li><a href="Engraving.html"><span class="title">Engraving</span><span class="file">Engraving.html</span></a></li>
+      <li><a href="Facet.html"><span class="title">Facet</span><span class="file">Facet.html</span></a></li>
+      <li><a href="SVG%20tracer.html"><span class="title">SVG tracer</span><span class="file">SVG tracer.html</span></a></li>
+      <li><a href="Slot-stand-generator.html"><span class="title">Slot stand generator</span><span class="file">Slot-stand-generator.html</span></a></li>
+      <li><a href="book-stand-maker.html"><span class="title">Book stand maker</span><span class="file">book-stand-maker.html</span></a></li>
+      <li><a href="heightmap-maker_v8.html"><span class="title">Heightmap maker v8</span><span class="file">heightmap-maker_v8.html</span></a></li>
+      <li><a href="oneline.html"><span class="title">Oneline</span><span class="file">oneline.html</span></a></li>
+      <li><a href="plywood_stand.html"><span class="title">Plywood stand</span><span class="file">plywood_stand.html</span></a></li>
+    </ul>
+  </main>
+  <script>
+    const input = document.getElementById("filter");
+    const items = [...document.querySelectorAll("#pages li")];
+    input.addEventListener("input", () => {
+      const q = input.value.trim().toLowerCase();
+      for (const li of items) {
+        li.style.display = li.textContent.toLowerCase().includes(q) ? "" : "none";
+      }
+    });
+  </script>
+</body>
+</html>
