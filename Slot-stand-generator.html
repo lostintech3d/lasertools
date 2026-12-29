@@ -1,0 +1,183 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Slot stand generator</title>
+<meta name="claude:search" content="Parametric laser cutter generator for slot-together plywood stands for phones, tablets and small synths such as the Roland S-1. Adjust size, tilt, material thickness and kerf, check the rotatable 3D render, then download A4 SVG cut sheets.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;--bg:#e9ece6;--panel:#f8f9f5;--ink:#1d2b24;--line:#b9c1b4;--cut:#d32f20;--dev:#2867a8;--ply:#dfc08c;color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#151b18;--panel:#1e2621;--ink:#e4e9e2;--line:#47524a;--cut:#ff6b57;--dev:#72b1ee;--ply:#8d7248;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#151b18;--panel:#1e2621;--ink:#e4e9e2;--line:#47524a;--cut:#ff6b57;--dev:#72b1ee;--ply:#8d7248;color-scheme:dark}
+*{box-sizing:inherit}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,sans-serif}
+main{display:flex;flex-wrap:wrap;gap:20px;padding:16px;align-items:flex-start}
+h1{font-size:20px;margin:0 0 10px}
+#ctl{flex:1 1 240px;max-width:320px;background:var(--panel);padding:14px;border:1px solid var(--line)}
+#out{flex:3 1 340px;min-width:0}
+label{display:flex;justify-content:space-between;gap:8px;margin:6px 0;align-items:center}
+input,select{width:96px;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:3px 5px}
+select{width:150px}
+button{font:inherit;padding:6px 12px;background:var(--ink);color:var(--bg);border:0;cursor:pointer}
+#view{display:block;width:100%;height:380px;background:var(--panel);touch-action:none;cursor:grab;margin-bottom:4px}
+#showdev{width:auto}
+#side{width:100%;max-height:320px;background:var(--panel)}
+#sheets{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px}
+figure{margin:0;width:210px}figure svg{width:100%;height:auto;background:var(--panel);border:1px solid var(--line)}
+figure path{stroke:var(--cut);stroke-width:.6}
+#msg{color:var(--cut);font-weight:600}
+</style>
+<main>
+<div id="ctl"><h1>Slot stand generator</h1>
+<label>Preset<select id="preset"><option value="s1">Roland S-1 (drop-in)</option><option value="liven">Sonicware Liven (Ambient Ø)</option><option value="nts">Korg NTS-1 mkII</option><option value="keys">Korg volca keys</option><option value="fm">Korg volca fm</option><option value="mvave">M-VAVE FM-1</option><option value="phone">Phone (lip)</option><option value="tab">Tablet (lip)</option></select></label>
+<label>Style<select id="mode"><option value="drop">Drop-in frame</option><option value="lip">Lip</option></select></label>
+<label style="justify-content:flex-start"><input type="checkbox" id="brace" style="width:auto" checked>Rear brace</label><label>Sheet size<select id="size"><option value="210,297">A4</option><option value="297,420">A3</option></select></label><div id="fields"></div></div>
+<div id="out"><p id="msg"></p><canvas id="view" aria-label="3D render of the assembled stand. Drag or use arrow keys to rotate." tabindex="0"></canvas><label style="justify-content:flex-start"><input type="checkbox" id="showdev" checked>Show device (drag the render to rotate)</label><svg id="side"></svg><p id="info"></p><div id="sheets"></div></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const F=[['W','Device width',188],['D','Device depth or height',106],['T','Device thickness',36.2],['ang','Tilt from flat (°)',20],['t','Plywood thickness',3],['kerf','Kerf',0.15],['clr','Device clearance',1],['inset','Drop-in: recess depth',14],['lip','Lip: lip height',14],['sw','Lip: stand width',160],['sup','Lip: back support (%)',65],['hc','Cross piece height',24],['wall','Stop / lip wall width',8],['foot','Rear foot extension',15],['hb','Rear brace depth',20]];
+const P={mvave:['drop',{W:161.5,D:96.5,T:28.6,ang:20}],liven:['drop',{W:297,D:176,T:48,ang:15}],nts:['drop',{W:129,D:78,T:39,ang:20}],keys:['drop',{W:193,D:115,T:46,ang:20}],fm:['drop',{W:193,D:115,T:40,ang:20}],s1:['drop',{W:188,D:106,T:36.2,ang:20}],phone:['lip',{W:75,D:150,T:11,ang:65,sw:60}],tab:['lip',{W:250,D:178,T:9,ang:65,sw:160}]};
+const $=id=>document.getElementById(id);
+F.forEach(([k,n,v])=>$('fields').insertAdjacentHTML('beforeend',`<label>${n}<input type="number" id="${k}" value="${v}" step="any"></label>`));
+let dl=null,files=[],tm;
+window.claude&&claude.use('downloads').then(d=>dl=d);
+const r=n=>+n.toFixed(2);
+const path=p=>'M'+p.map(q=>r(q[0])+' '+r(q[1])).join('L')+'Z';
+function box(p){const x=p.map(q=>q[0]),y=p.map(q=>q[1]);return{x:Math.min(...x),y:Math.min(...y),w:Math.max(...x)-Math.min(...x),h:Math.max(...y)-Math.min(...y)}}
+function build(v,mode){
+ const a=v.ang*Math.PI/180,u=[Math.cos(a),Math.sin(a)],n=[-Math.sin(a),Math.cos(a)];
+ const m=(p,du,dn=0)=>[p[0]+u[0]*du+n[0]*dn,p[1]+u[1]*du+n[1]*dn];
+ const O=[0,0],w=v.wall,s=v.t-v.kerf,hc=v.hc;
+ let inner,cheek=null,dev,Tp,B1;
+ if(mode==='lip'){
+  const g=v.T+v.clr,L=v.D*v.sup/100;Tp=m(O,L);B1=m(Tp,0,-12);
+  inner=[B1,Tp,O,m(O,0,g),m(O,v.lip,g),m(O,v.lip,g+w),m(O,-10,g+w)];
+  dev=[O,m(O,v.D),m(O,v.D,v.T),m(O,0,v.T)];
+ }else{
+  const L=v.D+v.clr,k=v.inset,R=m(O,L);B1=m(R,w,-w);
+  const A=m(O,-w,-8),FT=m(O,-w,k),RT=m(R,w,k);
+  inner=[B1,RT,m(R,0,k),R,O,m(O,0,k),FT,A];
+  cheek=[B1,RT,FT,A];
+  dev=[O,m(O,v.D),m(O,v.D,v.T),m(O,0,v.T)];
+ }
+ const b=box(inner),dx=-b.x,dy=hc+4-b.y,mv=p=>[p[0]+dx,p[1]+dy];
+ inner=inner.map(mv);dev=dev.map(mv);cheek=cheek&&cheek.map(mv);B1=mv(B1);
+ const cg=(dev[0][0]+dev[2][0])/2;
+ const xB=Math.max(B1[0]+v.foot,cg+20),front=inner[inner.length-1][0];
+ const xs=[front+12,xB-14];
+ let br=null;
+ if($('brace').checked){const H=hc+2,xe=y=>B1[0]+(xB-B1[0])*(B1[1]-y)/(B1[1]-H);
+  for(let y=B1[1]-s/2-6;y>=H+s/2+3;y-=.5)if(dev[0][1]+(xe(y)-v.hb-dev[0][0])*Math.tan(a)>=y+s/2+2){br={y,x:xe(y),xe};break}}
+ const rib=top=>{const p=[[front,0]];xs.forEach(x=>p.push([x-s/2,0],[x-s/2,hc/2],[x+s/2,hc/2],[x+s/2,0]));p.push([xB,0],[xB,hc+2]);
+  if(br){const lo=br.y-s/2,hi=br.y+s/2,end=br.x-v.hb/2;p.push([br.xe(lo),lo],[end,lo],[end,hi],[br.xe(hi),hi])}
+  p.push(...top);return p};
+ let pos,parts=[];
+ if(mode==='lip')pos=[-v.sw/2,v.sw/2];
+ else{const o=(v.W+v.clr+v.t)/2;pos=[-o,-v.W*.28,v.W*.28,o]}
+ pos.forEach((q,i)=>parts.push(rib(cheek&&(i===0||i===3)?cheek:inner)));
+ const half=pos[pos.length-1],len=2*half+v.t+12;
+ const strip=h=>{const c=[[0,0],[len,0],[len,h]];
+  [...pos].reverse().forEach(q=>{const x=len/2+q;c.push([x+s/2,h],[x+s/2,h/2],[x-s/2,h/2],[x-s/2,h])});
+  c.push([0,h]);return c};
+ const c=strip(hc),brace=br&&strip(v.hb);parts.push(c,c);if(br)parts.push(brace);
+ return{parts,pos,xs,br,brace,cross:c,side:rib(inner),cheek:cheek&&rib(cheek),dev,len,depth:xB-front}
+}
+function mask(q,w,h){
+ const W=Math.ceil(w)+4,H=Math.ceil(h)+4,rows=[];
+ for(let j=0;j<H;j++){const y=j-1.5,row=[];let s=-1;
+  for(let i=0;i<=W;i++){const x=i-1.5;let on=false;
+   if(i<W)for(let k=0,l=q.length-1;k<q.length;l=k++){const[ax,ay]=q[l],[bx,by]=q[k],dx=bx-ax,dy=by-ay;
+    const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));
+    if((x-ax-t*dx)**2+(y-ay-t*dy)**2<=2.25){on=true;break}
+    if((ay>y)!==(by>y)&&x<ax+(y-ay)*dx/dy)row.c=!row.c}
+   if(i<W){on=on||!!row.c;row.c=false}
+   if(on&&s<0)s=i;if(!on&&s>=0){row.push([s,i]);s=-1}}
+  rows.push(row)}
+ return rows}
+function pack(parts,page=[210,297]){
+ const M=5,PW=page[0]-2*M,PH=page[1]-2*M,N=PW+10;
+ const items=parts.map(p=>{let q=p;const rots=[];
+  for(let r=0;r<4;r++){const b=box(q),o=q.map(([x,y])=>[x-b.x,y-b.y]);
+   if(b.w<=PW&&b.h<=PH)rots.push({q:o,w:b.w,h:b.h,m:mask(o,b.w,b.h)});
+   q=o.map(([x,y])=>[-y,x])}
+  if(!rots.length){const fit=[];
+   for(let d=20;d<=70;d++){const c=Math.cos(d*Math.PI/180),n=Math.sin(d*Math.PI/180),t=p.map(([x,y])=>[x*c-y*n,x*n+y*c]),b=box(t);
+    if(b.w<=PW&&b.h<=PH)fit.push({t,b})}
+   if(fit.length)for(const{t,b}of new Set([fit[0],fit[fit.length>>1],fit[fit.length-1]]))for(const k of[1,-1]){
+    const e=box(t.map(([x,y])=>[x*k,y])),o=t.map(([x,y])=>[x*k-e.x,y-e.y]);rots.push({q:o,w:b.w,h:b.h,m:mask(o,b.w,b.h)})}}
+  const b=box(p);return{rots,area:b.w*b.h,long:Math.max(b.w,b.h)}});
+ if(items.some(i=>!i.rots.length))return null;
+ const free=(s,m,px,py)=>{for(let j=0;j<m.length;j++){const o=(py+j)*N;for(const[a,b]of m[j])if(s.sum[o+px+b]!==s.sum[o+px+a])return false}return true};
+ const find=(s,it)=>{let best=null;
+  for(const t of it.rots)for(let py=0;py<=PH-t.h&&(!best||py+t.h<=best.end);py++){let px=0;
+   while(px<=PW-t.w&&!free(s,t.m,px,py))px++;
+   if(px<=PW-t.w){if(!best||py+t.h<best.end||(py+t.h===best.end&&px<best.px))best={t,px,py,end:py+t.h};break}}
+  return best};
+ const put=(s,{t,px,py})=>{t.m.forEach((row,j)=>{for(const[a,b]of row)s.occ.fill(1,(py+j)*N+px+a,(py+j)*N+px+b)
+   const o=(py+j)*N;for(let i=0;i<N-1;i++)s.sum[o+i+1]=s.sum[o+i]+s.occ[o+i]});
+  s.d.push(path(t.q.map(([x,y])=>[x+px+M,y+py+M])))};
+ let best=null;
+ for(const key of['long','area']){
+  const sheets=[];
+  for(const it of[...items].sort((a,b)=>b[key]-a[key])){
+   let done=false;
+   for(const s of sheets){const f=find(s,it);if(f){put(s,f);done=true;break}}
+   if(!done){const s={occ:new Uint8Array(N*(PH+10)),sum:new Uint16Array(N*(PH+10)),d:[]};put(s,find(s,it));sheets.push(s)}}
+  if(!best||sheets.length<best.length)best=sheets}
+ return best}
+const svg=(d,[W,H])=>`<svg xmlns="http://www.w3.org/2000/svg" width="${W}mm" height="${H}mm" viewBox="0 0 ${W} ${H}">${d.map(p=>`<path d="${p}" fill="none" stroke="#ff0000" stroke-width="0.1"/>`).join('')}</svg>`;
+let R3,scene,cam,last,yaw=2.45,pitch=.5,rad=300;
+try{R3=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,alpha:true});scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(30,1,1,5000)}catch(e){$('view').replaceWith('The 3D render is not available in this browser.')}
+function solid(pts,depth,color,opacity=1){
+ const geo=new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1]))),{depth,bevelEnabled:false});
+ const mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color,transparent:opacity<1,opacity}));
+ mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),new THREE.LineBasicMaterial({color:0x4a3418})));
+ return mesh
+}
+function draw3d(g,v){
+ if(!R3)return;last=[g,v];
+ scene.children.slice().forEach(o=>{scene.remove(o);o.traverse(c=>{if(c.geometry){c.geometry.dispose();c.material.dispose()}})});
+ const model=new THREE.Group();
+ g.pos.forEach((z,i)=>{const m=solid(g.cheek&&(i===0||i===3)?g.cheek:g.side,v.t,0xdfbd85);m.position.z=z-v.t/2;model.add(m)});
+ g.xs.forEach(x=>{const m=solid(g.cross,v.t,0xc99f64);m.rotation.y=-Math.PI/2;m.position.set(x+v.t/2,0,-g.len/2);model.add(m)});
+ if(g.br){const m=solid(g.brace,v.t,0xc99f64);m.applyMatrix4(new THREE.Matrix4().makeBasis(new THREE.Vector3(0,0,1),new THREE.Vector3(-1,0,0),new THREE.Vector3(0,-1,0)).setPosition(g.br.x,g.br.y+v.t/2,-g.len/2));model.add(m)}
+ if($('showdev').checked){const m=solid(g.dev,v.W,0x2867a8,.6);m.position.z=-v.W/2;model.add(m)}
+ const box3=new THREE.Box3().setFromObject(model),mid=box3.getCenter(new THREE.Vector3());
+ rad=box3.getSize(new THREE.Vector3()).length()/2;model.position.sub(mid);scene.add(model);
+ const sun=new THREE.DirectionalLight(0xffffff,.6);sun.position.set(-2,3,1);scene.add(sun,new THREE.AmbientLight(0xffffff,.55));
+ look()
+}
+function look(){
+ if(!R3||!last)return;const c=$('view'),w=c.clientWidth,h=c.clientHeight;
+ R3.setPixelRatio(window.devicePixelRatio||1);R3.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+ const d=rad/Math.sin(cam.fov*Math.PI/360)/Math.min(1,cam.aspect);
+ cam.position.set(d*Math.cos(pitch)*Math.sin(-yaw),d*Math.sin(pitch),d*Math.cos(pitch)*Math.cos(yaw));cam.lookAt(0,0,0);R3.render(scene,cam)
+}
+function turn(dx,dy){yaw+=dx;pitch=Math.max(-.2,Math.min(1.5,pitch+dy));look()}
+if(R3){let p=null;const c=$('view');
+ c.onpointerdown=e=>{p=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};
+ c.onpointermove=e=>{if(!p)return;turn((e.clientX-p[0])*.01,(e.clientY-p[1])*.01);p=[e.clientX,e.clientY]};
+ c.onpointerup=c.onpointercancel=()=>p=null;
+ c.onkeydown=e=>{const k={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];if(k){e.preventDefault();turn(...k)}};
+ $('showdev').onchange=()=>last&&draw3d(...last);window.addEventListener('resize',look)}
+function render(){
+ const v={},mode=$('mode').value;F.forEach(([k])=>v[k]=parseFloat($(k).value));
+ files=[];$('sheets').innerHTML='';$('side').innerHTML='';$('info').textContent='';$('msg').textContent='';
+ if(Object.values(v).some(x=>!(x>=0))||v.ang<5||v.ang>80||v.t<=v.kerf||v.W<20||v.D<20||v.hc<10||v.hb<8){$('msg').textContent='Fill every field with a positive value. Tilt must be 5 to 80°, thickness above kerf, device at least 20 mm, cross piece at least 10 mm.';return}
+ const g=build(v,mode),flip=p=>p.map(([x,y])=>[x,-y]);
+ draw3d(g,v);
+ const all=flip([...g.side,...g.dev,...(g.cheek||[])]),b=box(all);
+ $('side').setAttribute('viewBox',`${b.x-8} ${b.y-8} ${b.w+16} ${b.h+16}`);
+ $('side').innerHTML=`<path d="${path(flip(g.side))}" fill="var(--ply)" stroke="var(--ink)" stroke-width=".6"/><path d="${path(flip(g.dev))}" fill="none" stroke="var(--dev)" stroke-width="1" stroke-dasharray="4 2"/>`+(g.cheek?`<path d="${path(flip(g.cheek))}" fill="none" stroke="var(--ink)" stroke-width=".5" stroke-dasharray="2 2"/>`:'');
+ const page=$('size').value.split(',').map(Number),sh=pack(g.parts,page);
+ if(!sh){$('msg').textContent='A part is too big for this sheet size. Reduce the width, depth, support or tilt.';return}
+ $('info').textContent=`Footprint ${Math.round(g.len)} × ${Math.round(g.depth)} mm. ${g.parts.length} parts on ${sh.length} ${page[0]>210?'A3':'A4'} sheet${sh.length>1?'s':''}.`;
+ if($('brace').checked&&!g.br)$('msg').textContent='No room for a rear brace at these settings, so it is left out. Try a smaller brace depth or a steeper tilt.';
+ sh.forEach((s,i)=>{const f=svg(s.d,page);files.push(f);
+  $('sheets').insertAdjacentHTML('beforeend',`<figure>${f.replace(/width="\d+mm" height="\d+mm" /,'')}<button data-i="${i}">Download sheet ${i+1}</button></figure>`)});
+}
+$('sheets').onclick=async e=>{const i=e.target.dataset.i;if(i===undefined)return;const filename=`stand-sheet-${+i+1}.svg`;
+ try{if(dl)await dl.save({filename,data:files[i]});else{const a=document.createElement('a');a.href='data:image/svg+xml,'+encodeURIComponent(files[i]);a.download=filename;a.click()}}catch(err){$('msg').textContent='Download did not complete. Press the button to try again.'}};
+$('preset').onchange=()=>{const[m,o]=P[$('preset').value];$('mode').value=m;for(const k in o)$(k).value=o[k];render()};
+$('ctl').addEventListener('input',e=>{if(e.target.id!=='preset'){clearTimeout(tm);tm=setTimeout(render,300)}});
+render();
+</script>
+
+</body></html>
